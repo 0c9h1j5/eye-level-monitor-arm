@@ -33,5 +33,5 @@ git clone https://github.com/0c9h1j5/eye-level-monitor-arm.git
 cd eye-level-monitor-arm
 uv sync
 # 장면 열기 (맥은 python 대신 mjpython)
-uv run mjpython -m mujoco.viewer --mjcf=scenes/<장면>.xml
+uv run mjpython -m mujoco.viewer --mjcf=scenes/desk.xml
 ```
