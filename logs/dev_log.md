@@ -31,3 +31,66 @@
 ```
 
 - 통과 횟수: 1번 만에 통과(수정 없이 첫 실행에서 10개 모두 통과).
+
+## 요청 2 (4일차 장면 v0)
+
+날짜: 2026-12-02
+
+### 요청문
+
+[맥락] docs/scene.md(D07 장면 구성표 v0.2)와 docs/architecture.md를 먼저 읽어. 좌표·이름·크기·질량·keyframe 값은 D07에 적힌 그대로 따른다.
+[할 일]
+1. MuJoCo Menagerie의 universal_robots_ur5e를 scenes/ur5e/에 복사한다. LICENSE와 원본 커밋(scenes/ur5e/SOURCE.md)을 함께 둔다. 원본 home keyframe은 쓰지 않는다. UR5e 맨 위 몸체 이름은 base 그대로 둔다(확인 코드가 이 이름을 쓴다).
+2. scenes/desk.xml을 만든다. D07대로 책상·의자(등받이 mocap)·wall_back·책상 위 물건 4개(freejoint)·person_user(몸통 mocap)·person_user_head(머리 mocap)·monitor(UR5e 손끝에 달린 몸체, 장착판 포함 5.0 kg)·cam_webcam·표시점을 넣는다. timestep 0.002.
+3. keyframe 5개(sit, lean, recline, stand, head_forward 순서)를 D07 자세 표 값으로 넣는다. 각 keyframe은 qpos·ctrl·mpos·mquat를 모두 가진다. UR5e 관절각은 5개 모두 같게, 화면 가운데가 대략 (0, +0.15, 1.20)에 오게 정한다. 앉기 먼저 확인하고 나머지를 더한다.
+4. scripts/render_scene.py를 만든다. keyframe 5개마다 사람 옆에서 비스듬히 보는 고정 카메라로 렌더링해 docs/img/scene_v0_<keyframe 이름>.png로 저장하고, 앉기 자세의 cam_webcam 그림을 docs/img/scene_v0_cam_webcam.png로 저장한다.
+5. tests/test_judge.py 맨 끝에 아래 시험을 그대로 붙이고(사람이 준 시험), src/judge.py가 이 시험도 통과하게 고친다.
+```
+def test_negative_settle_is_fail():  # R-03 맞춘 시간은 0 이상
+    assert run(settle_s=-0.1) == "fail"
+```
+[조건] 단위는 m·kg·rad. docs/의 문서 파일과 scripts/check_scene.py(사람이 준 확인 코드)는 고치지 마. tests/test_judge.py는 위 시험을 붙이는 것 말고는 고치지 마. docs/img/scene_v0_*.png만 새로 만든다. 사람·물건·모니터암이 처음부터 서로 겹치지 않게 놓는다.
+[완료 기준]
+- `uv run python scripts/check_scene.py` 첫 줄이 정확히 `4 3.15 1 1 5.0`이고, 모든 검사(assert)가 통과하며, 자세별 눈·어깨 좌표가 D07 표와 ±10 mm 안이고, 앉기 간격 줄이 출력된다.
+- `uv run pytest -q`가 모두 통과한다(11 passed).
+- 그림을 직접 열어 보고, 물체가 겹치거나 떠 있지 않고 사람 자세가 이름대로 보이는지 확인한다. 이상하면 고치고 다시 렌더링한다.
+- `uv run mjpython -m mujoco.viewer --mjcf=scenes/desk.xml`로 열리는지(창이 뜨면 닫아도 됨) 확인한다. 화면이 없는 환경이면 그 사실을 적는다.
+[보고] 바꾼 파일, 확인 코드 출력 전체, pytest 결과, 그림 경로, PR 주소를 알려 줘.
+
+### 결과
+
+- 바뀐 파일
+  - 새로: `scenes/desk.xml`, `scenes/monitor.xml`(손끝 모니터 몸체), `scenes/ur5e/`(`ur5e.xml`, `assets/`, `LICENSE`, `SOURCE.md`), `scripts/render_scene.py`, `docs/img/scene_v0_{sit,lean,recline,stand,head_forward,cam_webcam}.png`
+  - 고침: `src/judge.py`(R-03에 `0.0 <=` 추가), `tests/test_judge.py`(요청받은 시험 1개를 끝에 붙임), `logs/dev_log.md`
+  - 안 바꿈: `docs/` 문서, `scripts/check_scene.py`
+- 확인 코드 출력 전체(`uv run python scripts/check_scene.py`):
+
+```
+4 3.15 1 1 5.0
+안정: 1초 동안 물건 최대 이동 0.18 mm, 화면 가운데 최대 이동 0.00 mm
+sit: 눈 y -0.45 z 1.20, 어깨 y -0.50 z 1.00
+lean: 눈 y -0.31 z 1.13, 어깨 y -0.38 z 0.95
+recline: 눈 y -0.62 z 0.99, 어깨 y -0.70 z 0.85
+stand: 눈 y -0.45 z 1.56, 어깨 y -0.50 z 1.36
+head_forward: 눈 y -0.39 z 1.19, 어깨 y -0.50 z 1.00
+간격: 모니터–머그 177 mm, 모니터암·모니터–뒷벽 40 mm, 모니터암·모니터–사람 533 mm
+```
+
+- `uv run pytest -q` 출력:
+
+```
+...........                                                              [100%]
+11 passed in 0.00s
+```
+
+- 그림: `docs/img/scene_v0_sit.png`, `scene_v0_lean.png`, `scene_v0_recline.png`, `scene_v0_stand.png`, `scene_v0_head_forward.png`, `scene_v0_cam_webcam.png`(앉기 자세, cam_webcam). 그림은 직접 열어 보고 확인했다.
+- 몇 번 만에 통과
+  - 확인 코드: 장면 파일이 완성된 뒤 첫 실행부터 통과(첫 줄·모든 assert·눈·어깨 ±10 mm). 그 전에 UR5e 관절각을 정하는 계산은 여러 번 했다.
+  - pytest: 2번째 실행에서 통과. 1번째는 새 시험 `test_negative_settle_is_fail`만 실패(10 passed, 1 failed) → `src/judge.py`에 `0.0 <=`를 넣어 11 passed.
+  - 그림 확인으로 장면을 3번 다시 고쳐 렌더링했다.
+- 다시 고친 이유
+  1. 처음 정한 관절각에서는 UR5e 아래팔이 화면 앞(사용자 쪽)을 지나갔고, 장착판이 웹캠 시야를 가렸다. → 팔이 화면 뒤·위로 돌아 모니터 윗면에서 손끝이 아래를 향해 달리는 자세(관절각 `1.76 -1.661 0.203 -0.114 -1.571 -1.223`)로 다시 풀고, 장착판을 받침판·기둥·윗판으로 바꿨다. 웹캠은 모니터 앞면 위 가운데에 붙였다.
+  2. 서기 자세에서 사람 다리가 의자 앉는 면을 뚫고 있었다. → 의자 본체도 mocap으로 해 서기 keyframe에서 뒤로 0.6 m 뺐다.
+  3. 뒷벽 폭이 3 m라 그림 왼쪽이 비었다. → 벽 가로를 8 m로 넓혔다.
+- D07에 없는 것을 더한 곳(판단): 서기 자세에서 다리를 곧게 펴려고 mocap 몸체 `person_user_thigh`·`person_user_shin`, 의자 본체 mocap `chair`를 더했다(mocap 6개, keyframe `mpos`·`mquat`는 chair, chair_back, person_user, person_user_head, person_user_thigh, person_user_shin 순서). D07은 torso 기울기를 정하지 않아서, 어깨 위치를 맞추며 엉덩이가 의자에 붙게 몸통 기울기를 lean 15°, recline 47°로 잡았다(머리 기울기는 D07 값 그대로). UR5e는 중력을 gravcomp로 상쇄해 `ctrl`을 관절각과 같게 했다(`scenes/ur5e/SOURCE.md`에 원본과 다른 곳을 적음). 앉기 자세 모니터암–뒷벽 간격은 40 mm로 R-09의 30 mm에 가깝다.
+- `uv run mjpython -m mujoco.viewer --mjcf=scenes/desk.xml`: 이 환경에서는 창을 열지 못했다(`RuntimeError: Caught an unknown exception!`). 장면 대신 구 하나뿐인 최소 xml로도 같은 오류가 나서 화면이 없는 환경 문제로 본다. 대신 `mujoco.MjModel.from_xml_path`로 읽기와 렌더링(`render_scene.py`)은 성공했다.

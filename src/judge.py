@@ -11,7 +11,7 @@ def judge_episode(eye_screen_m, height_err_mm, settle_s, collisions,
 
     - 충돌이 있으면(collisions != 0) 언제나 "fail".
     - safety_stop이 True면 R-01~R-03은 보지 않고 "safety_stop"을 돌려준다.
-    - 아니면 R-01(0.50~0.70 m), R-02(-30~+30 mm), R-03(5.0초 이내)을
+    - 아니면 R-01(0.50~0.70 m), R-02(-30~+30 mm), R-03(0 이상 5.0초 이내)을
       모두 지켜야 "success", 하나라도 어기면 "fail".
     """
     if collisions != 0:
@@ -20,5 +20,5 @@ def judge_episode(eye_screen_m, height_err_mm, settle_s, collisions,
         return "safety_stop"
     ok = (0.50 <= eye_screen_m <= 0.70          # R-01
           and -30.0 <= height_err_mm <= 30.0    # R-02
-          and settle_s <= 5.0)                  # R-03
+          and 0.0 <= settle_s <= 5.0)           # R-03
     return "success" if ok else "fail"
