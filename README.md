@@ -2,7 +2,13 @@
 
 자세가 바뀌어도 화면이 눈높이·거리를 스스로 맞추는 것을 MuJoCo로 입증한다.
 
-새싹 로보틱스 SW 운영 팀프로젝트 저장소다. 산출물 목록은 [docs/register.md](docs/register.md), 팀 차터는 [docs/charter.md](docs/charter.md)에 있다.
+새싹 로보틱스 SW 운영 팀프로젝트 저장소다.
+
+- 산출물 목록: [docs/register.md](docs/register.md)
+- D02 팀 차터: [docs/charter.md](docs/charter.md)
+- D01 문제 정의서: [docs/problem.md](docs/problem.md)
+- D03 요구사항 명세: [docs/requirements.md](docs/requirements.md)
+- 판정 시험: [tests/test_judge.py](tests/test_judge.py) (`uv run pytest -q`)
 
 ## 폴더
 
@@ -11,7 +17,7 @@
 <tr><td><code>docs/</code></td><td>산출물 문서: charter.md, register.md …</td></tr>
 <tr><td><code>scenes/</code></td><td>MuJoCo 장면 XML (4일차 장면 v0)</td></tr>
 <tr><td><code>src/</code></td><td>로봇 프로그램 (04 스테이지부터)</td></tr>
-<tr><td><code>tests/</code></td><td>테스트 (3일차 판정 테스트부터)</td></tr>
+<tr><td><code>tests/</code></td><td>시험 (3일차 판정 시험부터)</td></tr>
 <tr><td><code>logs/</code></td><td>실행 기록, 에이전트 요청 기록</td></tr>
 </table>
 
