@@ -8,7 +8,12 @@
 - D02 팀 차터: [docs/charter.md](docs/charter.md)
 - D01 문제 정의서: [docs/problem.md](docs/problem.md)
 - D03 요구사항 명세: [docs/requirements.md](docs/requirements.md)
+- D07 장면 구성표: [docs/scene.md](docs/scene.md)
+- D06 시스템 구조 · D08 안전 개념: [docs/architecture.md](docs/architecture.md)
 - 판정 시험: [tests/test_judge.py](tests/test_judge.py) (`uv run pytest -q`)
+- 다음 단계(백로그): [D03 맨 아래](docs/requirements.md#다음-단계백로그)
+
+이번 범위는 첫 프로젝트 4주에 맞춘 MVP다. 줄이기 전 판은 태그 `full-scope-day3`, 브랜치 `day4-scene-full`에 있다.
 
 ## 폴더
 
@@ -28,5 +33,5 @@ git clone https://github.com/0c9h1j5/eye-level-monitor-arm.git
 cd eye-level-monitor-arm
 uv sync
 # 장면 열기 (맥은 python 대신 mjpython)
-uv run mjpython -m mujoco.viewer --mjcf=scenes/<장면>.xml
+uv run mjpython -m mujoco.viewer --mjcf=scenes/desk.xml
 ```
