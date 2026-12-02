@@ -48,7 +48,7 @@ D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 작성
 
 keyframe에 넣는 값
 
-- 모든 keyframe에 `qpos`(UR5e 관절 6개 + 물건 freejoint 4개), `ctrl`(UR5e 6개, `qpos`의 관절각과 같게), `mpos`·`mquat`(사람 몸통·머리, 의자 등받이)를 모두 적는다.
+- 모든 keyframe에 `qpos`(모니터암 관절 6개 + 물건 freejoint 4개), `ctrl`(모니터암 6개, `qpos`의 관절각과 같게), `mpos`·`mquat`(사람 몸통·머리, 의자 등받이)를 모두 적는다.
 - 모니터암 관절각은 5개 keyframe 모두 같다. 모니터 화면 가운데가 앉기 눈 앞(대략 x 0, y +0.15, z 1.20)에 오게 정한다.
 
 ## 확인 코드 기대값
@@ -63,5 +63,5 @@ keyframe에 넣는 값
 ## 알아 둘 점
 
 - 장면 v0의 모니터암은 보이기·자세 확인용이다. 모니터를 버티는 힘은 7일차 구동 설계에서 본다(장면에서는 위치 구동기와 중력 보상으로 자세를 지킨다).
-- Menagerie `universal_robots_ur5e`(BSD-3-Clause)를 `scenes/ur5e/`에 복사하고 LICENSE와 원본 커밋을 함께 둔다. 원본의 `home` keyframe은 빼고 우리 keyframe 5개에 UR5e 관절각을 넣는다.
+- 모니터암 모델은 우리 이전 작업이라 라이선스 문제가 없다. 가져온 원본 파일과 커밋을 `scenes/arm/SOURCE.md`에 적는다. 처음 v0에서 썼던 Menagerie UR5e는 너무 커서 바꿨다(PR #5 기록).
 - 줄이기 전 구성표(다른 사람 대역, 클램프 깊이 카메라, 벽 없음 전환, 화면 끝 보기 자세)는 브랜치 `day4-scene-full`에 있다.
