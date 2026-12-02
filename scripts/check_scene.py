@@ -81,7 +81,7 @@ def min_dist(body_a_names, body_b_names):
     return best
 
 
-ROBOT_ROOT = "base"  # Menagerie UR5e의 맨 위 몸체 이름. 모니터는 그 아래에 달린다
+ROBOT_ROOT = "arm_base"  # 모니터암(V3)의 맨 위 몸체 이름. 모니터는 그 아래에 달린다
 root = m.body(ROBOT_ROOT).id
 
 
@@ -94,7 +94,7 @@ def under_root(i):
 
 
 robot = {m.body(i).name for i in range(m.nbody) if under_root(i)}
-assert "monitor" in robot, "monitor가 UR5e(base) 아래에 달려 있지 않음"
+assert "monitor" in robot, "monitor가 모니터암(arm_base) 아래에 달려 있지 않음"
 print(f"간격: 모니터–머그 {min_dist({'monitor'}, {'item_mug'})*1000:.0f} mm, "
       f"모니터암·모니터–뒷벽 {min_dist(robot, {'wall_back'})*1000:.0f} mm, "
       f"모니터암·모니터–사람 {min_dist(robot, {'person_user', 'person_user_head'})*1000:.0f} mm")
