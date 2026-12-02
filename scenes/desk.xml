@@ -27,6 +27,8 @@
   <worldbody>
     <light pos="0 -1 3" dir="0 0.3 -1" diffuse="0.8 0.8 0.8" castshadow="true"/>
     <light pos="1.5 1 2.5" dir="-0.4 -0.3 -1" diffuse="0.35 0.35 0.35" castshadow="false"/>
+    <!-- 그림용 고정 카메라: 벽 쪽 위에서 책상 가운데를 내려다봄(모니터암이 보이는 각도). 벽 뒤에 있어 그림을 만들 때 벽을 투명하게 한다 -->
+    <camera name="view_arm" pos="-0.9 0.9 1.9" xyaxes="-0.7071 -0.7071 0.0000 0.4230 -0.4230 0.8014" fovy="45"/>
     <geom name="floor" type="plane" size="4 4 0.1" material="floor_mat"/>
 
     <!-- 책상 1.50 x 0.70 m, 상판 두께 30 mm, 윗면 z = 0.72. 뒤 끝 y = +0.35, 앞 끝 y = -0.35 -->
@@ -97,6 +99,11 @@
       <geom name="user_head" type="sphere" pos="0 0 0.17" size="0.095" material="skin" contype="0" conaffinity="0"/>
       <geom name="user_nose" type="sphere" pos="0 0.098 0.16" size="0.014" rgba="0.8 0.45 0.4 1" contype="0" conaffinity="0"/>
       <site name="user_eye" pos="0 0.085 0.20" size="0.012" rgba="0 1 0 1"/>
+      <!-- 눈 두 개(보기용): 흰자 지름 24 mm, 두 눈 사이 64 mm, user_eye 좌우. 충돌·질량 없음 -->
+      <geom name="user_eyeball_l" type="sphere" pos="-0.032 0.080 0.20" size="0.012" rgba="0.97 0.97 0.97 1" contype="0" conaffinity="0" mass="0"/>
+      <geom name="user_eyeball_r" type="sphere" pos="0.032 0.080 0.20" size="0.012" rgba="0.97 0.97 0.97 1" contype="0" conaffinity="0" mass="0"/>
+      <geom name="user_pupil_l" type="sphere" pos="-0.032 0.0885 0.20" size="0.0065" rgba="0.02 0.02 0.02 1" contype="0" conaffinity="0" mass="0"/>
+      <geom name="user_pupil_r" type="sphere" pos="0.032 0.0885 0.20" size="0.0065" rgba="0.02 0.02 0.02 1" contype="0" conaffinity="0" mass="0"/>
     </body>
     <body name="person_user_thigh" mocap="true" pos="0 -0.50 0.52">
       <geom name="user_thigh_l" type="capsule" fromto="-0.09 -0.02 0 -0.09 0.40 0" size="0.06" material="pants_user" contype="0" conaffinity="0"/>

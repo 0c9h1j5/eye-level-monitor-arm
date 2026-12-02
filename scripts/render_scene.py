@@ -1,7 +1,8 @@
 """장면 v0 그림 만들기: keyframe 5개를 사람 옆에서 비스듬히 본 고정 카메라로, 앉기 자세는 cam_webcam으로도 그린다.
 
 사용: uv run python scripts/render_scene.py [scenes/desk.xml]
-결과: docs/img/scene_v0_<keyframe 이름>.png 5장, docs/img/scene_v0_cam_webcam.png 1장
+결과: docs/img/scene_v0_<keyframe 이름>.png 5장, docs/img/scene_v0_cam_webcam.png 1장,
+      docs/img/scene_v0_<keyframe 이름>_arm.png 5장(모니터암이 보이는 카메라 view_arm, 벽은 투명)
 """
 import struct
 import sys
@@ -46,6 +47,7 @@ cam.azimuth = 145.0
 cam.elevation = -18.0
 
 opt = mujoco.MjvOption()
+WALL = m.geom("wall_back_geom").id
 with mujoco.Renderer(m, H, W) as r:
     for i in range(m.nkey):
         name = m.key(i).name
@@ -54,6 +56,12 @@ with mujoco.Renderer(m, H, W) as r:
         r.update_scene(d, camera=cam, scene_option=opt)
         write_png(OUT / f"scene_v0_{name}.png", r.render())
         print("저장:", OUT / f"scene_v0_{name}.png")
+        # 모니터암이 보이는 각도(벽 쪽 위): 카메라가 벽 뒤에 있어 벽을 투명하게 그린다
+        m.geom_rgba[WALL, 3] = 0.0
+        r.update_scene(d, camera="view_arm", scene_option=opt)
+        write_png(OUT / f"scene_v0_{name}_arm.png", r.render())
+        print("저장:", OUT / f"scene_v0_{name}_arm.png")
+        m.geom_rgba[WALL, 3] = 1.0
         if i == 0:  # 앉기 자세의 웹캠 그림
             r.update_scene(d, camera="cam_webcam", scene_option=opt)
             write_png(OUT / "scene_v0_cam_webcam.png", r.render())
