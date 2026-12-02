@@ -6,13 +6,14 @@
 
 ## 폴더
 
-| 폴더 | 들어갈 것 |
-|---|---|
-| `docs/` | 산출물 문서: charter.md, register.md … |
-| `scenes/` | MuJoCo 장면 XML (4일차 장면 v0) |
-| `src/` | 로봇 프로그램 (04 스테이지부터) |
-| `tests/` | 테스트 (3일차 판정 테스트부터) |
-| `logs/` | 실행 기록, 에이전트 요청 기록 |
+<table>
+<tr><th width="160" align="left">폴더</th><th width="720" align="left">들어갈 것</th></tr>
+<tr><td><code>docs/</code></td><td>산출물 문서: charter.md, register.md …</td></tr>
+<tr><td><code>scenes/</code></td><td>MuJoCo 장면 XML (4일차 장면 v0)</td></tr>
+<tr><td><code>src/</code></td><td>로봇 프로그램 (04 스테이지부터)</td></tr>
+<tr><td><code>tests/</code></td><td>테스트 (3일차 판정 테스트부터)</td></tr>
+<tr><td><code>logs/</code></td><td>실행 기록, 에이전트 요청 기록</td></tr>
+</table>
 
 ## 환경 맞추기
 
