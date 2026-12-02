@@ -54,3 +54,7 @@ def test_safety_stop_without_collision():  # 안전 중단: R-01~R-03은 판정�
 
 def test_safety_stop_with_collision_is_fail():  # 안전 중단이어도 충돌은 실패
     assert run(safety_stop=True, collisions=1) == "fail"
+
+
+def test_negative_settle_is_fail():  # R-03 맞춘 시간은 0 이상
+    assert run(settle_s=-0.1) == "fail"
