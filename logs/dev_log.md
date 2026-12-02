@@ -94,3 +94,42 @@ head_forward: 눈 y -0.39 z 1.19, 어깨 y -0.50 z 1.00
   3. 뒷벽 폭이 3 m라 그림 왼쪽이 비었다. → 벽 가로를 8 m로 넓혔다.
 - D07에 없는 것을 더한 곳(판단): 서기 자세에서 다리를 곧게 펴려고 mocap 몸체 `person_user_thigh`·`person_user_shin`, 의자 본체 mocap `chair`를 더했다(mocap 6개, keyframe `mpos`·`mquat`는 chair, chair_back, person_user, person_user_head, person_user_thigh, person_user_shin 순서). D07은 torso 기울기를 정하지 않아서, 어깨 위치를 맞추며 엉덩이가 의자에 붙게 몸통 기울기를 lean 15°, recline 47°로 잡았다(머리 기울기는 D07 값 그대로). UR5e는 중력을 gravcomp로 상쇄해 `ctrl`을 관절각과 같게 했다(`scenes/ur5e/SOURCE.md`에 원본과 다른 곳을 적음). 앉기 자세 모니터암–뒷벽 간격은 40 mm로 R-09의 30 mm에 가깝다.
 - `uv run mjpython -m mujoco.viewer --mjcf=scenes/desk.xml`: 이 환경에서는 창을 열지 못했다(`RuntimeError: Caught an unknown exception!`). 장면 대신 구 하나뿐인 최소 xml로도 같은 오류가 나서 화면이 없는 환경 문제로 본다. 대신 `mujoco.MjModel.from_xml_path`로 읽기와 렌더링(`render_scene.py`)은 성공했다.
+
+## 요청 3 (4일차 임시 로봇 교체)
+
+날짜: 2026-12-02
+
+### 요청문
+
+[맥락] docs/scene.md v0.3의 '로봇 모델' 줄과 keyframe 절을 다시 읽어. 모니터암 원본은 이전 저장소의 models/monitor_arm_v2.xml이다: `git -C "/Users/hyjun/orca/workspaces/새싹/monitor-arm-class-submission" show origin/0c9h1j5/day6-mechanism:models/monitor_arm_v2.xml` (커밋은 같은 명령에 rev-parse로 찾는다).
+[할 일]
+1. 그 파일에서 팔 부분(arm_base 몸체와 그 아래, 관절 j1~j6, tip 표시점)을 가져와 scenes/arm/monitor_arm.xml로 둔다. 원본의 desk_top geom과 원본의 모니터는 쓰지 않고, 우리 monitor 몸체(scenes/monitor.xml, 5.0 kg, 표시점 그대로)를 손끝에 단다. 원본 파일 경로·커밋은 scenes/arm/SOURCE.md에 적는다.
+2. 베이스 축을 (x -0.25, y 0.27, 책상면 z 0.72), C클램프 표시를 (x -0.25, y 0.35)에 둔다. 관절 6개에 위치 구동기(position actuator)를 달고, 자세가 처지지 않게 중력 보상(gravcomp)이나 충분한 kp를 쓴다. 원본 팔 geom은 충돌이 꺼져 있으니, 간격 계산이 되도록 팔 geom의 충돌을 켜되 팔끼리는 서로 충돌하지 않게(contype/conaffinity 또는 exclude) 한다.
+3. scenes/ur5e/를 지우고 desk.xml에서 UR5e를 뺀다.
+4. keyframe 5개의 모니터암 관절각(5개 모두 같게)을 새로 정해, 화면 가운데가 대략 (0, +0.15, 1.20)이고 화면이 사용자 쪽(-y)을 보게 한다. 모니터암·모니터가 뒷벽(앞면 y 0.40)에서 30 mm 넘게, 사람에게서 50 mm 넘게, 머그 위로 40 mm 넘게 떨어져 있어야 한다.
+5. 그림(docs/img/scene_v0_*.png 6장)을 다시 렌더링한다.
+[조건] docs/ 문서와 scripts/check_scene.py, tests/는 고치지 마.
+[완료 기준] `uv run python scripts/check_scene.py` 첫 줄 `4 3.15 1 1 5.0`, 모든 검사 통과, 간격 줄에서 뒷벽 30 mm 넘음·사람 50 mm 넘음·머그 40 mm 넘음. `uv run pytest -q` 11 passed. 그림을 직접 열어 모니터암이 V3 모양(작고 가는 6축 팔)으로 보이고 겹침·뜸이 없는지 확인한다. PR 본문을 새 내용에 맞게 고친다.
+[보고] 바꾼 파일, 확인 코드 출력 전체, 그림 경로를 알려 줘.
+
+### 결과
+
+- 바뀐 파일: 새로 `scenes/arm/monitor_arm.xml`, `scenes/arm/SOURCE.md`(원본 경로·커밋 38dccff), 고침 `scenes/desk.xml`(UR5e 뺌, 모니터암 include, C클램프 표시 x -0.25), `scenes/monitor.xml`(손끝 monitor_mount에 달리게 다시 씀, 장착판 3개 geom은 모니터암의 VESA 판으로 대체), `docs/img/scene_v0_*.png` 6장, `logs/dev_log.md`. 지움 `scenes/ur5e/`. `docs/` 문서, `scripts/check_scene.py`, `tests/`는 안 바꿨다.
+- 모니터암 관절각(j1~j6, 5개 keyframe 모두 같음): `1.768 -0.231 2.153 1.639 -3.326 1.213`. 화면 가운데 (0, 0.15, 1.20), 모니터 자세는 세계 축과 같아 화면이 -y를 본다(계산으로 확인).
+- 확인 코드 출력 전체(`uv run python scripts/check_scene.py`):
+
+```
+4 3.15 1 1 5.0
+안정: 1초 동안 물건 최대 이동 0.18 mm, 화면 가운데 최대 이동 0.00 mm
+sit: 눈 y -0.45 z 1.20, 어깨 y -0.50 z 1.00
+lean: 눈 y -0.31 z 1.13, 어깨 y -0.38 z 0.95
+recline: 눈 y -0.62 z 0.99, 어깨 y -0.70 z 0.85
+stand: 눈 y -0.45 z 1.56, 어깨 y -0.50 z 1.36
+head_forward: 눈 y -0.39 z 1.19, 어깨 y -0.50 z 1.00
+간격: 모니터–머그 178 mm, 모니터암·모니터–뒷벽 52 mm, 모니터암·모니터–사람 560 mm
+```
+
+  간격: 뒷벽 52 mm(>30), 사람 560 mm(>50), 머그 178 mm(>40). 관절각을 정할 때 팔 geom과 머그 사이도 80 mm 이상 떨어지게 했다(최소 178 mm).
+- `uv run pytest -q`: `11 passed`.
+- 그림: `docs/img/scene_v0_sit.png`, `scene_v0_lean.png`, `scene_v0_recline.png`, `scene_v0_stand.png`, `scene_v0_head_forward.png`, `scene_v0_cam_webcam.png`. 앉기 그림과 가까이 본 그림을 열어 보니 가는 6축 팔이 베이스에서 위로 올라가 모니터 뒤로 접히고 겹침·뜸은 없다. 앉기에서는 팔이 대부분 모니터 뒤에 가려 보인다.
+- 고친 곳·판단: 베이스가 x -0.25, 화면은 x 0이라 팔이 옆으로 꺾인 접힌 자세가 된다. 모니터 질량·표시점은 그대로이고 장착판은 팔의 VESA 판이 맡는다. 중력은 gravcomp로 상쇄하고 kp 200~400(+kv)을 썼다. 팔 geom은 `contype 2 / conaffinity 0`이라 월드와만 충돌한다.
