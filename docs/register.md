@@ -15,6 +15,7 @@
 <tr><td>–</td><td>기능 분해서</td><td>Functional Decomposition</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.1</td></tr>
 <tr><td>–</td><td>개념 설계서</td><td>Concept Design / Trade-off</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.1</td></tr>
 <tr><td>–</td><td>개발 환경 명세</td><td>Development Environment</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.1</td></tr>
+<tr><td>–</td><td>기구 설계서</td><td>Mechanical Design</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.1</td></tr>
 </table>
 
-상태: 작성 → 검토 → 승인. 초안 = 아직 근거가 다 갖춰지지 않아 고칠 것이 예정된 문서(4일차 D06·D07·D08은 6·7·8·9일차에 설계 결과로 고친다). 5일차 문서 셋은 교안에 D 번호가 없어 –로 둔다.
+상태: 작성 → 검토 → 승인. 초안 = 아직 근거가 다 갖춰지지 않아 고칠 것이 예정된 문서(4일차 D06·D07·D08은 6·7·8·9일차에 설계 결과로 고친다). 5일차 문서 셋과 6일차 기구 설계서는 교안에 D 번호가 없어 –로 둔다.

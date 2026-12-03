@@ -1,0 +1,297 @@
+"""닿는지 계산(6일차 기구 설계). 작성 최현준.
+
+모니터암 모델 파일을 장면(scenes/desk.xml)의 팔 자리에 넣고, 키프레임 5개마다
+  목표 = 눈(user_eye) + (0, +0.60, 0) m, 화면(monitor_screen_center)이 눈을 보는 자세
+에 역기구학(감쇠 최소제곱, 시작점 여러 개)을 풀어 한 줄씩 결과를 낸다.
+
+판정(목표마다 한 줄)
+  닿음      위치 오차 1 mm 미만·자세 오차 0.01 rad 미만이고, 아래 간격 조건을 모두 지키는 해가 있음
+  간격 위반  닿는 해는 있으나 간격 조건을 지키는 해는 없음(가장 덜 어기는 해의 어느 조건이 몇 mm인지 적음)
+  모자람    닿는 해가 없음(위치·자세가 안 맞음)
+모자란 거리(mm) = 눈–화면 거리를 이만큼 줄여야(눈에서 화면 방향 직선을 따라 25 mm씩 내려가다 이분) 간격을 지키며 닿는 해가 생기는 양
+간격 조건: R-08 모니터 아래 끝(모니터 몸체)–책상면·책상 위 물건 40 mm, R-09 팔·모니터–뒷벽 30 mm,
+  R-10 팔·모니터–사람 50 mm. 그 밖에 팔이 책상 상판을 뚫지 않는지(책상, 0 mm), 윗팔·앞팔이 모니터 몸체와 겹치지 않는지(겹침, 0 mm)도 본다.
+자세만 본다(한 자세에서 다음 자세로 가는 길은 보지 않는다).
+
+사용: uv run python scripts/check_reach.py models/monitor_arm_v1.xml [--selftest]
+  --selftest  목표를 눈 + (0, 1.5, 0) m 로 일부러 멀리 두어 '모자람'이 나오는지 확인한다.
+"""
+import sys
+import tempfile
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+KEYS = ["sit", "lean", "recline", "stand", "head_forward"]
+D_SCREEN = 0.60
+POS_TOL, ROT_TOL = 1e-3, 1e-2          # 닿음 기준: 위치 1 mm, 자세 0.01 rad
+LIMITS = {"R-08": 0.040, "R-09": 0.030, "R-10": 0.050, "책상": 0.0, "겹침": 0.0}   # 간격 기준(m)
+NAMES = tuple(LIMITS)
+REQ = ("R-08", "R-09", "R-10")         # 요구사항 간격. 여유 계산은 이 셋만 쓴다(책상·겹침은 몸이 뚫지 않는지 보는 조건)
+ROT_W = 1.0                            # 간격을 지키며 푸는 벌점 풀이에서 자세 오차(rad)에 곱하는 길이(m). 결과는 자세 오차 ROT_TOL 안인 해만 쓴다
+ITEMS = ["item_mug_geom", "item_laptop_geom", "item_speaker_geom", "item_keyboard_geom"]
+
+
+def load_scene(model_path):
+    """scenes/desk.xml의 팔 include를 model_path로 바꾼 장면을 읽는다."""
+    text = (ROOT / "scenes/desk.xml").read_text(encoding="utf8")
+    old = '<include file="arm/monitor_arm.xml"/>'
+    assert old in text, "desk.xml에서 팔 include를 찾지 못함"
+    text = text.replace(old, f'<include file="{Path(model_path).resolve()}"/>')
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "scene_for_reach.xml"
+        f.write_text(text, encoding="utf8")
+        return mujoco.MjModel.from_xml_path(str(f))
+
+
+class Reach:
+    def __init__(self, model_path):
+        self.m = m = load_scene(model_path)
+        self.d = mujoco.MjData(m)
+        self.key = {m.key(i).name: i for i in range(m.nkey)}
+        self.site = m.site("monitor_screen_center").id
+        self.eye = m.site("user_eye").id
+        self.lim = m.jnt_range[:6].copy()
+        self.nq = 6
+        gid = lambda n: m.geom(n).id
+        under = set()
+        root = m.body("arm_base").id
+        for i in range(m.nbody):
+            j = i
+            while j != 0:
+                if j == root:
+                    under.add(i)
+                    break
+                j = m.body_parentid[j]
+        self.robot = [g for g in range(m.ngeom) if m.geom_bodyid[g] in under and m.geom_contype[g] != 0]
+        self.person = [g for g in range(m.ngeom) if m.body(m.geom_bodyid[g]).name.startswith("person_user")]
+        self.wall = [gid("wall_back_geom")]
+        self.monitor = [gid("monitor_body")]
+        self.under_mon = [gid(n) for n in ITEMS] + [gid("desk_top")]
+        self.desk = [gid("desk_top")]
+        self.arm_no_base = [g for g in self.robot if m.geom(g).name not in ("base_pedestal",)]
+        # 모니터와 이어져 있지 않은 팔 부분(어깨~앞팔). 모니터 몸체와 겹치면 안 된다
+        far = {"j1_link", "j2_link", "j3_link"}
+        self.far_arm = [g for g in self.robot if m.body(m.geom_bodyid[g]).name in far]
+
+    # ---- 자세·목표 ----
+    def set_person(self, key):
+        d, m = self.d, self.m
+        d.qpos[:] = m.key_qpos[self.key[key]]
+        d.mocap_pos[:] = m.key_mpos[self.key[key]].reshape(-1, 3)
+        d.mocap_quat[:] = m.key_mquat[self.key[key]].reshape(-1, 4)
+        mujoco.mj_forward(m, d)
+        return d.site_xpos[self.eye].copy()
+
+    @staticmethod
+    def target_rot(eye, target):
+        """화면(모니터 -y 면)이 눈을 보는 자세. 위쪽은 +z."""
+        n = eye - target
+        n = n / np.linalg.norm(n)
+        y = -n
+        x = np.cross(y, [0, 0, 1.0])
+        x /= np.linalg.norm(x)
+        z = np.cross(x, y)
+        return np.stack([x, y, z], axis=1)
+
+    # ---- 역기구학 ----
+    def _err(self, q, target, Rt):
+        d = self.d
+        d.qpos[:6] = q
+        mujoco.mj_kinematics(self.m, d)
+        mujoco.mj_comPos(self.m, d)
+        R = d.site_xmat[self.site].reshape(3, 3)
+        self.last_angle = float(np.arccos(np.clip((np.trace(R.T @ Rt) - 1) / 2, -1.0, 1.0)))   # 두 자세 사이 각(rad). 180° 뒤집힘도 잡는다
+        return target - d.site_xpos[self.site], 0.5 * sum(np.cross(R[:, i], Rt[:, i]) for i in range(3))
+
+    def solve(self, q0, target, Rt, iters=300, lam=0.05):
+        m, d = self.m, self.d
+        q = q0.copy()
+        jp, jr = np.zeros((3, m.nv)), np.zeros((3, m.nv))
+        for _ in range(iters):
+            ep, er = self._err(q, target, Rt)
+            if np.linalg.norm(ep) < 1e-5 and np.linalg.norm(er) < 1e-4:
+                break
+            mujoco.mj_jacSite(m, d, jp, jr, self.site)
+            J = np.vstack([jp[:, :6], jr[:, :6]])
+            e = np.concatenate([ep, er])
+            dq = J.T @ np.linalg.solve(J @ J.T + lam ** 2 * np.eye(6), e)
+            q = np.clip(q + np.clip(dq, -0.2, 0.2), self.lim[:, 0], self.lim[:, 1])
+        ep, er = self._err(q, target, Rt)
+        return q, float(np.linalg.norm(ep)), self.last_angle
+
+    # ---- 간격 ----
+    def _min(self, ga, gb):
+        m, d = self.m, self.d
+        best = 9.0
+        for a in ga:
+            for b in gb:
+                best = min(best, mujoco.mj_geomDistance(m, d, a, b, 0.5, None))
+        return best
+
+    def clearances(self, q):
+        """간격(m) 4개. 사람 자세는 set_person으로 놓은 것을 쓴다."""
+        self.d.qpos[:6] = q
+        mujoco.mj_kinematics(self.m, self.d)
+        mujoco.mj_comPos(self.m, self.d)
+        return {"R-08": self._min(self.monitor, self.under_mon),
+                "R-09": self._min(self.robot, self.wall),
+                "R-10": self._min(self.robot, self.person),
+                "책상": self._min(self.arm_no_base, self.desk),
+                "겹침": self._min(self.far_arm, self.monitor)}
+
+    @staticmethod
+    def violation(c):
+        """기준에 모자란 만큼(m, 양수). 어긴 것이 없으면 0."""
+        return {k: LIMITS[k] - v for k, v in c.items() if v < LIMITS[k]}
+
+    # ---- 간격을 지키며 목표에 가장 가까운 해(벌점 가우스-뉴턴) ----
+    def solve_clear(self, q0, target, Rt, iters=120, lam=0.02, extra=0.001):
+        lim = np.array([LIMITS[k] + extra for k in NAMES])
+
+        def resid(q):
+            ep, er = self._err(q, target, Rt)
+            c = self.clearances(q)
+            pen = np.array([max(0.0, lim[i] - c[k]) for i, k in enumerate(NAMES)])
+            return np.concatenate([ep, ROT_W * er, 10.0 * pen])
+
+        q = q0.copy()
+        r = resid(q)
+        for _ in range(iters):
+            J = np.zeros((len(r), 6))
+            for j in range(6):
+                dq = np.zeros(6)
+                dq[j] = 1e-4
+                J[:, j] = (resid(np.clip(q + dq, self.lim[:, 0], self.lim[:, 1])) - r) / 1e-4
+            step = -np.linalg.solve(J.T @ J + lam ** 2 * np.eye(6), J.T @ r)
+            q2 = np.clip(q + np.clip(step, -0.15, 0.15), self.lim[:, 0], self.lim[:, 1])
+            r2 = resid(q2)
+            if r2 @ r2 < r @ r:
+                q, r = q2, r2
+                lam = max(lam * 0.7, 1e-3)
+            else:
+                lam = min(lam * 3, 1.0)
+            if np.linalg.norm(r) < 1e-6:
+                break
+        return q
+
+    # ---- 목표 하나 ----
+    def attempt(self, eye, dist, seeds, rng_seed=0, q_key=None, penalty_tries=0):
+        """눈에서 +y로 dist 떨어진 목표에 닿는 해를 찾는다. (valid: 간격까지 지키는 (q, 간격) 또는 None, reached: 닿지만 간격을 어긴 해 목록)"""
+        target = eye + np.array([0.0, dist, 0.0])
+        Rt = self.target_rot(eye, target)
+        rng = np.random.default_rng(rng_seed)
+        starts = ([q_key] if q_key is not None else []) + [rng.uniform(self.lim[:, 0], self.lim[:, 1]) for _ in range(seeds)]
+        reached, valid = [], []
+        for s in starts:
+            q, ep, ang = self.solve(s, target, Rt)
+            if ep < POS_TOL and ang < ROT_TOL:
+                c = self.clearances(q)
+                v = self.violation(c)
+                reached.append((q, c, v))
+                if not v:
+                    valid.append((q, c))
+        for s in starts[:penalty_tries] if not valid else []:     # 닿는 해가 간격을 어길 때만: 간격 벌점 풀이로 한 번 더 찾는다
+            q = self.solve_clear(s, target, Rt)
+            ep, _ = self._err(q, target, Rt)
+            if np.linalg.norm(ep) < POS_TOL and self.last_angle < ROT_TOL and not self.violation(self.clearances(q)):
+                valid.append((q, self.clearances(q)))
+        slack = lambda c: min(c[k] - LIMITS[k] for k in REQ)
+        best = max(valid, key=lambda t: slack(t[1])) if valid else None
+        return target, Rt, best, reached
+
+    def refine(self, q, c, target, Rt):
+        """닿는 채로 간격 여유(요구 간격 셋의 가장 빠듯한 남는 양)가 더 커지는 쪽으로 벌점 풀이를 해 본다."""
+        slack = lambda cc: min(cc[k] - LIMITS[k] for k in REQ)
+        for extra in (0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.12):
+            q2 = self.solve_clear(q, target, Rt, extra=extra)
+            ep, _ = self._err(q2, target, Rt)
+            c2 = self.clearances(q2)
+            if np.linalg.norm(ep) < POS_TOL and self.last_angle < ROT_TOL and not self.violation(c2) and slack(c2) > slack(c):
+                q, c = q2, c2
+        return q, c
+
+    def check(self, key, dist=D_SCREEN, seeds=60):
+        """한 키프레임 목표. 결과 딕셔너리: status(닿음·간격 위반·모자람), clear(간격 m), short(눈–화면 거리를 이만큼(m) 줄이면 닿음), q."""
+        eye = self.set_person(key)
+        q_key = self.m.key_qpos[self.key[key]][:6].copy()
+        target, Rt, best, reached = self.attempt(eye, dist, seeds, q_key=q_key, penalty_tries=6)
+        out = {"key": key, "target": target, "eye": eye, "short": 0.0, "dist": dist}
+        if best is not None:
+            q, c = self.refine(*best, target, Rt)
+            out.update(status="닿음", q=q, clear=c)
+            return out
+        if reached:                      # 닿기는 하나 간격을 어김: 가장 덜 어기는 해
+            q, c, v = min(reached, key=lambda t: max(t[2].values()))
+            out.update(status="간격 위반", q=q, clear=c, viol=v)
+        else:                            # 닿는 해가 없다: 가장 가까운 해(위치 오차 최소)의 간격을 적는다
+            ep_best, q = 9.0, q_key
+            rng = np.random.default_rng(1)
+            for s in [q_key] + [rng.uniform(self.lim[:, 0], self.lim[:, 1]) for _ in range(20)]:
+                q2, ep, _ = self.solve(s, target, Rt)
+                if ep < ep_best:
+                    ep_best, q = ep, q2
+            out.update(status="모자람", q=q, clear=self.clearances(q))
+        # 눈–화면 거리를 줄여 간격을 지키며 닿는 가장 먼 거리를 찾는다(25 mm 간격으로 내려가다 처음 되는 곳에서 2 mm까지 이분)
+        def ok(dd):
+            return self.attempt(eye, dd, 24, rng_seed=2, q_key=q_key)[2] is not None
+        lo = None
+        dd = dist
+        while dd > 0.10:
+            dd -= 0.025
+            if ok(dd):
+                lo = dd
+                break
+        if lo is None:
+            out["short"] = dist - 0.10          # 눈에서 0.10 m까지도 안 됨(아래 값은 하한)
+            out["short_floor"] = True
+        else:
+            hi = lo + 0.025
+            while hi - lo > 0.002:
+                mid = (lo + hi) / 2
+                if ok(mid):
+                    lo = mid
+                else:
+                    hi = mid
+            out["short"] = dist - lo
+        return out
+
+
+def fmt(res):
+    c = res["clear"]
+    gaps = " ".join(f"{k} {c[k]*1000:.1f}" for k in NAMES)
+    s = res["status"]
+    mm = res["short"] * 1000
+    ge = "이상 " if res.get("short_floor") else ""
+    if s == "닿음":
+        detail = f"닿음(눈–화면 {res['dist']:.2f} m, 간격 지키는 최대 거리 {res['dist']:.2f} m 이상)"
+    elif s == "간격 위반":
+        v = ", ".join(f"{k} {c[k]*1000:.1f} mm(기준 {LIMITS[k]*1000:.0f})" for k in res["viol"])
+        detail = f"간격 위반 {v} · 눈–화면 거리를 {ge}{mm:.0f} mm 줄여야 지킴(간격 지키는 최대 눈–화면 거리 {res['dist'] - res['short']:.3f} m)"
+    else:
+        detail = f"모자람 {ge}{mm:.0f} mm(눈–화면 거리를 이만큼 줄여야 닿음, 최대 거리 {res['dist'] - res['short']:.3f} m)"
+    return f"{res['key']:<13} 목표 y {res['target'][1]:+.3f} z {res['target'][2]:.3f} | {detail} | 간격(mm) {gaps}"
+
+
+def main(argv):
+    args = [a for a in argv if not a.startswith("--")]
+    selftest = "--selftest" in argv
+    if len(args) != 1:
+        sys.exit(__doc__)
+    r = Reach(args[0])
+    results = [r.check(k, 1.5 if selftest else D_SCREEN) for k in KEYS]
+    for res in results:
+        print(fmt(res))
+    n_ok = sum(res["status"] == "닿음" for res in results)
+    print(f"목표 {len(KEYS)}곳 · 출력 {len(results)}줄 · 닿음 {n_ok} · 간격 위반 {sum(x['status']=='간격 위반' for x in results)} · 모자람 {sum(x['status']=='모자람' for x in results)}")
+    if selftest:
+        ok = all(res["status"] == "모자람" for res in results)
+        print("selftest", "통과: 먼 점은 모두 '모자람'" if ok else "실패: 먼 점이 모자람으로 나오지 않음")
+        sys.exit(0 if ok else 1)
+    return results
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
