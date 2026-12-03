@@ -1,0 +1,133 @@
+<mujoco model="desk_v0">
+  <!-- D07 장면 v0. 단위 m·kg·rad. 원점=책상 가운데 아래 바닥, +x 사용자 오른쪽, +y 화면·벽 쪽, +z 위. -->
+  <compiler angle="radian" meshdir="ur5e/assets" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast"/>
+  <statistic center="0 -0.3 0.9" extent="2.0"/>
+  <visual>
+    <global offwidth="1280" offheight="960"/>
+    <quality shadowsize="4096"/>
+  </visual>
+
+  <include file="ur5e/ur5e.xml"/>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.75 0.82 0.9" rgb2="0.95 0.95 0.95" width="256" height="256"/>
+    <texture name="floor_tex" type="2d" builtin="checker" rgb1="0.62 0.62 0.6" rgb2="0.7 0.7 0.68" width="256" height="256"/>
+    <material name="floor_mat" texture="floor_tex" texrepeat="6 6" reflectance="0.05"/>
+    <material name="wood" rgba="0.72 0.55 0.36 1"/>
+    <material name="chair_mat" rgba="0.25 0.25 0.3 1"/>
+    <material name="wall_mat" rgba="0.92 0.9 0.85 1"/>
+    <material name="skin" rgba="0.93 0.72 0.6 1"/>
+    <material name="shirt_user" rgba="0.2 0.45 0.8 1"/>
+    <material name="pants_user" rgba="0.25 0.28 0.35 1"/>
+    <material name="shirt_other" rgba="0.85 0.35 0.3 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 -1 3" dir="0 0.3 -1" diffuse="0.8 0.8 0.8" castshadow="true"/>
+    <light pos="1.5 1 2.5" dir="-0.4 -0.3 -1" diffuse="0.35 0.35 0.35" castshadow="false"/>
+    <geom name="floor" type="plane" size="4 4 0.1" material="floor_mat"/>
+
+    <!-- 책상 1.50 x 0.70 m, 상판 두께 30 mm, 상판 윗면 z=0.72 -->
+    <body name="desk">
+      <geom name="desk_top" type="box" pos="0 0 0.705" size="0.75 0.35 0.015" material="wood"/>
+      <geom name="desk_leg_fl" type="box" pos="-0.71 -0.31 0.345" size="0.02 0.02 0.345" material="wood"/>
+      <geom name="desk_leg_fr" type="box" pos="0.71 -0.31 0.345" size="0.02 0.02 0.345" material="wood"/>
+      <geom name="desk_leg_bl" type="box" pos="-0.71 0.31 0.345" size="0.02 0.02 0.345" material="wood"/>
+      <geom name="desk_leg_br" type="box" pos="0.71 0.31 0.345" size="0.02 0.02 0.345" material="wood"/>
+      <!-- C클램프 표시: 책상 뒤 끝(y=0.35) 가운데 -->
+      <geom name="clamp_mark" type="box" pos="0 0.35 0.705" size="0.04 0.012 0.045" rgba="0.9 0.2 0.1 1" contype="0" conaffinity="0"/>
+      <site name="clamp_site" pos="0 0.35 0.72" size="0.01" rgba="1 0.2 0 1" group="1"/>
+    </body>
+    <camera name="cam_clamp" pos="0.0 0.30 0.97" xyaxes="-1 0 0 0 0.5 0.866" fovy="75"/>
+
+    <!-- 뒷벽: 앞면 y=0.40, 두께 50 mm -->
+    <body name="wall_back">
+      <geom name="wall_back_geom" type="box" pos="0 0.425 1.25" size="1.5 0.025 1.25" material="wall_mat"/>
+    </body>
+
+    <!-- 의자: 앉는 면 높이 0.45 m, 등받이는 mocap 몸체 -->
+    <body name="chair">
+      <geom name="chair_seat" type="box" pos="0 -0.84 0.435" size="0.22 0.17 0.015" material="chair_mat"/>
+      <geom name="chair_lip" type="box" pos="0 -1.025 0.44" size="0.2 0.03 0.03" material="chair_mat"/>
+      <geom name="chair_pole" type="cylinder" pos="0 -0.84 0.22" size="0.025 0.205" material="chair_mat"/>
+      <geom name="chair_base_y" type="box" pos="0 -0.84 0.03" size="0.03 0.19 0.03" material="chair_mat"/>
+      <geom name="chair_base_x" type="box" pos="0 -0.84 0.03" size="0.19 0.03 0.03" material="chair_mat"/>
+    </body>
+    <body name="chair_back" mocap="true" pos="0 -1.03 0.475">
+      <geom name="chair_back_panel" type="box" pos="0 -0.016 0.26" size="0.2 0.012 0.24" material="chair_mat" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- 책상 위 물건 (바닥 가운데가 처음 위치, 책상면 위) -->
+    <body name="item_mug" pos="0.20 0.10 0.7802">
+      <freejoint/>
+      <geom name="item_mug_geom" type="cylinder" size="0.04 0.06" mass="0.35" rgba="0.9 0.9 0.9 1"/>
+    </body>
+    <body name="item_laptop" pos="-0.45 0.05 0.7302">
+      <freejoint/>
+      <geom name="item_laptop_geom" type="box" size="0.16 0.11 0.01" mass="1.40" rgba="0.6 0.6 0.65 1"/>
+    </body>
+    <body name="item_speaker" pos="0.55 0.20 0.7952">
+      <freejoint/>
+      <geom name="item_speaker_geom" type="box" size="0.04 0.04 0.075" mass="0.80" rgba="0.15 0.15 0.15 1"/>
+    </body>
+    <body name="item_keyboard" pos="0.0 -0.15 0.7352">
+      <freejoint/>
+      <geom name="item_keyboard_geom" type="box" size="0.22 0.065 0.015" mass="0.60" rgba="0.3 0.3 0.32 1"/>
+    </body>
+
+    <!-- 사람 대역 1: 등록 사용자. 몸통(엉덩이 기준) / 머리(목 아래 기준) / 허벅지(엉덩이) / 정강이(무릎) 각각 mocap -->
+    <body name="person_user" mocap="true" pos="0 -0.94 0.525">
+      <geom name="user_torso" type="box" pos="0 0 0.325" size="0.16 0.09 0.235" material="shirt_user" contype="0" conaffinity="0"/>
+      <geom name="user_pelvis" type="box" pos="0 0 0.04" size="0.16 0.09 0.06" material="pants_user" contype="0" conaffinity="0"/>
+      <geom name="user_arm_l_up" type="capsule" fromto="-0.215 0 0.51 -0.215 0 0.26" size="0.04" material="shirt_user" contype="0" conaffinity="0"/>
+      <geom name="user_arm_l_low" type="capsule" fromto="-0.215 0 0.26 -0.215 0 0.04" size="0.035" material="skin" contype="0" conaffinity="0"/>
+      <geom name="user_hand_l_geom" type="sphere" pos="-0.215 0 -0.005" size="0.04" material="skin" contype="0" conaffinity="0"/>
+      <geom name="user_arm_r_up" type="capsule" fromto="0.215 0 0.51 0.215 0 0.26" size="0.04" material="shirt_user" contype="0" conaffinity="0"/>
+      <geom name="user_arm_r_low" type="capsule" fromto="0.215 0 0.26 0.215 0 0.04" size="0.035" material="skin" contype="0" conaffinity="0"/>
+      <geom name="user_hand_r_geom" type="sphere" pos="0.215 0 -0.005" size="0.04" material="skin" contype="0" conaffinity="0"/>
+      <site name="user_shoulder_l" pos="-0.20 0 0.51" size="0.012" rgba="0 1 0 1" group="1"/>
+      <site name="user_shoulder_r" pos="0.20 0 0.51" size="0.012" rgba="0 1 0 1" group="1"/>
+      <site name="user_hand_r" pos="0.215 0 -0.005" size="0.012" rgba="0 1 0 1" group="1"/>
+    </body>
+    <body name="person_user_head" mocap="true" pos="0 -0.94 1.065">
+      <geom name="user_neck" type="capsule" fromto="0 0 -0.05 0 0 0.07" size="0.045" material="skin" contype="0" conaffinity="0"/>
+      <geom name="user_head" type="sphere" pos="0 0.01 0.15" size="0.095" material="skin" contype="0" conaffinity="0"/>
+      <geom name="user_nose" type="sphere" pos="0 0.1 0.14" size="0.014" rgba="0.8 0.45 0.4 1" contype="0" conaffinity="0"/>
+      <site name="user_eye" pos="0 0.085 0.16" size="0.012" rgba="0 1 0 1" group="1"/>
+    </body>
+    <body name="person_user_thigh" mocap="true" pos="0 -0.94 0.525">
+      <geom name="user_thigh_l" type="capsule" fromto="-0.09 0 0 -0.09 0.40 0" size="0.07" material="pants_user" contype="0" conaffinity="0"/>
+      <geom name="user_thigh_r" type="capsule" fromto="0.09 0 0 0.09 0.40 0" size="0.07" material="pants_user" contype="0" conaffinity="0"/>
+    </body>
+    <body name="person_user_shin" mocap="true" pos="0 -0.54 0.525">
+      <geom name="user_shin_l" type="capsule" fromto="-0.09 0 0 -0.09 0 -0.435" size="0.055" material="pants_user" contype="0" conaffinity="0"/>
+      <geom name="user_shin_r" type="capsule" fromto="0.09 0 0 0.09 0 -0.435" size="0.055" material="pants_user" contype="0" conaffinity="0"/>
+      <geom name="user_foot_l" type="box" pos="-0.09 0.06 -0.5" size="0.04 0.11 0.025" rgba="0.1 0.1 0.1 1" contype="0" conaffinity="0"/>
+      <geom name="user_foot_r" type="box" pos="0.09 0.06 -0.5" size="0.04 0.11 0.025" rgba="0.1 0.1 0.1 1" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- 사람 대역 2: 다른 사람. 사용자 뒤쪽 x=+0.5에 서 있음, 책상 쪽(+y)을 봄 -->
+    <body name="person_other" mocap="true" pos="0.5 -1.45 0">
+      <geom name="other_leg_l" type="capsule" fromto="-0.09 0 0.08 -0.09 0 0.9" size="0.07" material="pants_user" contype="0" conaffinity="0"/>
+      <geom name="other_leg_r" type="capsule" fromto="0.09 0 0.08 0.09 0 0.9" size="0.07" material="pants_user" contype="0" conaffinity="0"/>
+      <geom name="other_torso" type="box" pos="0 0 1.2" size="0.16 0.09 0.27" material="shirt_other" contype="0" conaffinity="0"/>
+      <geom name="other_arm_l" type="capsule" fromto="-0.215 0 1.42 -0.215 0 0.9" size="0.038" material="shirt_other" contype="0" conaffinity="0"/>
+      <geom name="other_arm_r" type="capsule" fromto="0.215 0 1.42 0.215 0 0.9" size="0.038" material="shirt_other" contype="0" conaffinity="0"/>
+      <geom name="other_neck" type="capsule" fromto="0 0 1.45 0 0 1.55" size="0.045" material="skin" contype="0" conaffinity="0"/>
+      <geom name="other_head" type="sphere" pos="0 0.01 1.65" size="0.095" material="skin" contype="0" conaffinity="0"/>
+      <geom name="other_nose" type="sphere" pos="0 0.1 1.64" size="0.014" rgba="0.8 0.45 0.4 1" contype="0" conaffinity="0"/>
+      <site name="other_eye" pos="0 0.085 1.66" size="0.012" rgba="0 1 0 1" group="1"/>
+    </body>
+  </worldbody>
+  <!-- keyframe 6개: 0 앉기(기본) 1 숙이기 2 기대기 3 서기 4 고개 내밀기(눈만 앞 60 mm) 5 화면 끝 보기(고개만 돌림).
+       qpos: UR5e 6개(J1~J6) + 물건 4개 자유관절(위치+쿼터니언) / ctrl: 같은 관절각에 중력만큼 보정 / mpos·mquat: mocap 몸체 순서 = chair_back, person_user, person_user_head, person_user_thigh, person_user_shin, person_other -->
+  <keyframe>
+    <key name="sit" qpos="-1.139 -1.434 -2.182 0.474 1.139 -3.1416 0.2 0.1 0.7802 1 0 0 0 -0.45 0.05 0.7302 1 0 0 0 0.55 0.2 0.7952 1 0 0 0 0 -0.15 0.7352 1 0 0 0" ctrl="-1.139 -1.4199 -2.1639 0.48652 1.139 -3.1416" mpos="0 -1.03 0.475 0 -0.94 0.525 0 -0.94 1.065 0 -0.94 0.525 0 -0.54 0.525 0.5 -1.45 0" mquat="1 0 0 0 1 -0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0"/>
+    <key name="bend" qpos="-1.139 -1.434 -2.182 0.474 1.139 -3.1416 0.2 0.1 0.7802 1 0 0 0 -0.45 0.05 0.7302 1 0 0 0 0.55 0.2 0.7952 1 0 0 0 0 -0.15 0.7352 1 0 0 0" ctrl="-1.139 -1.4199 -2.1639 0.48652 1.139 -3.1416" mpos="0 -1.03 0.475 0 -0.94 0.525 0 -0.67 0.99265 0 -0.94 0.525 0 -0.54 0.525 0.5 -1.45 0" mquat="1 0 0 0 0.96593 -0.25882 0 0 0.96593 -0.25882 0 0 1 0 0 0 1 0 0 0 1 0 0 0"/>
+    <key name="recline" qpos="-1.139 -1.434 -2.182 0.474 1.139 -3.1416 0.2 0.1 0.7802 1 0 0 0 -0.45 0.05 0.7302 1 0 0 0 0.55 0.2 0.7952 1 0 0 0 0 -0.15 0.7352 1 0 0 0" ctrl="-1.139 -1.4199 -2.1639 0.48652 1.139 -3.1416" mpos="0 -1.03 0.475 0 -0.94 0.525 0 -1.1247 1.0324 0 -0.94 0.525 0 -0.54 0.525 0.5 -1.45 0" mquat="0.98481 0.17365 0 0 0.98481 0.17365 0 0 0.98481 0.17365 0 0 1 0 0 0 1 0 0 0 1 0 0 0"/>
+    <key name="stand" qpos="-1.139 -1.434 -2.182 0.474 1.139 -3.1416 0.2 0.1 0.7802 1 0 0 0 -0.45 0.05 0.7302 1 0 0 0 0.55 0.2 0.7952 1 0 0 0 0 -0.15 0.7352 1 0 0 0" ctrl="-1.139 -1.4199 -2.1639 0.48652 1.139 -3.1416" mpos="0 -1.03 0.475 0 -0.55 0.927 0 -0.55 1.467 0 -0.55 0.927 0 -0.55 0.527 0.5 -1.45 0" mquat="1 0 0 0 1 -0 0 0 1 0 0 0 0.70711 -0.70711 0 0 1 0 0 0 1 0 0 0"/>
+    <key name="forward" qpos="-1.139 -1.434 -2.182 0.474 1.139 -3.1416 0.2 0.1 0.7802 1 0 0 0 -0.45 0.05 0.7302 1 0 0 0 0.55 0.2 0.7952 1 0 0 0 0 -0.15 0.7352 1 0 0 0" ctrl="-1.139 -1.4199 -2.1639 0.48652 1.139 -3.1416" mpos="0 -1.03 0.475 0 -0.94 0.525 0 -0.91851 1.0925 0 -0.94 0.525 0 -0.54 0.525 0.5 -1.45 0" mquat="1 0 0 0 1 -0 0 0 0.99144 -0.13053 0 0 1 0 0 0 1 0 0 0 1 0 0 0"/>
+    <key name="glance" qpos="-1.139 -1.434 -2.182 0.474 1.139 -3.1416 0.2 0.1 0.7802 1 0 0 0 -0.45 0.05 0.7302 1 0 0 0 0.55 0.2 0.7952 1 0 0 0 0 -0.15 0.7352 1 0 0 0" ctrl="-1.139 -1.4199 -2.1639 0.48652 1.139 -3.1416" mpos="0 -1.03 0.475 0 -0.94 0.525 0 -0.94 1.065 0 -0.94 0.525 0 -0.54 0.525 0.5 -1.45 0" mquat="1 0 0 0 1 -0 0 0 0.95372 0 0 -0.30071 1 0 0 0 1 0 0 0 1 0 0 0"/>
+  </keyframe>
+</mujoco>
