@@ -1,21 +1,25 @@
 """닿는지 계산(6일차 기구 설계). 작성 최현준.
 
 모니터암 모델 파일을 장면(scenes/desk.xml)의 팔 자리에 넣고, 키프레임 5개마다
-  목표 = 눈(user_eye) + (0, +0.60, 0) m, 화면(monitor_screen_center)이 눈을 보는 자세
+  시선 방향 = 사람 머리(person_user_head)가 향한 방향(+y 축)
+  목표 기준 방향 = 시선이 위로 향하면(시선 각도 > 0, 기대기) 시선 방향, 수평이거나 아래로 향하면(앉기·서기·숙이기) 수평 방향
+  목표 = 눈(user_eye) + 0.60 m × 기준 방향, 화면(monitor_screen_center) 면이 기준 방향에 수직인 자세
+         (수평 기준이면 화면이 수직이고 화면 가운데 높이 = 눈 높이)
 에 역기구학(감쇠 최소제곱, 시작점 여러 개)을 풀어 한 줄씩 결과를 낸다.
 
 판정(목표마다 한 줄)
   닿음      위치 오차 1 mm 미만·자세 오차 0.01 rad 미만이고, 아래 간격 조건을 모두 지키는 해가 있음
   간격 위반  닿는 해는 있으나 간격 조건을 지키는 해는 없음(가장 덜 어기는 해의 어느 조건이 몇 mm인지 적음)
   모자람    닿는 해가 없음(위치·자세가 안 맞음)
-모자란 거리(mm) = 눈–화면 거리를 이만큼 줄여야(눈에서 화면 방향 직선을 따라 25 mm씩 내려가다 이분) 간격을 지키며 닿는 해가 생기는 양
+head_forward(고개 내밀기)는 실제로는 화면을 옮기지 않는 R-06 알림 자세라 '참고점'이다(수평 기준으로 닿는 범위만 계산).
+모자란 거리(mm) = 눈–화면 거리를 이만큼 줄여야(눈에서 기준 방향 직선을 따라 25 mm씩 내려가다 이분) 간격을 지키며 닿는 해가 생기는 양
 간격 조건: R-08 모니터·모니터암(받침과 J1 윗부분처럼 책상에 붙어 고정된 부분은 뺌)–책상면·책상 위 물건 40 mm, R-09 팔·모니터–뒷벽 30 mm,
   R-10 팔·모니터–사람 50 mm. 사람은 PERSON_BODIES(머리·목·몸통·팔·손·골반)만 본다. 책상 아래 다리(허벅지·정강이·발)는 R-10 대상(머리·몸·팔·손)이 아니라 뺀다.
   그 밖에 몸이 서로 뚫지 않는지도 본다: 겹침 0 mm(윗팔·앞팔·손목이 모니터 몸체와, 이어져 있지 않은 팔 부분끼리 겹치지 않음), 받침 0 mm(베이스·J1이 책상 위 물건과 겹치지 않음).
 자세만 본다(한 자세에서 다음 자세로 가는 길은 보지 않는다).
 
-사용: uv run python scripts/check_reach.py models/monitor_arm_v1.xml [--selftest]
-  --selftest  목표를 눈 + (0, 1.5, 0) m 로 일부러 멀리 두어 '모자람'이 나오는지 확인한다.
+사용: uv run python scripts/check_reach.py models/monitor_arm_v3.xml [--selftest]
+  --selftest  목표를 눈 + 1.5 m × 기준 방향으로 일부러 멀리 두어 '모자람'이 나오는지 확인한다.
 """
 import sys
 import tempfile
@@ -26,6 +30,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = ["sit", "lean", "recline", "stand", "head_forward"]
+REFERENCE_KEYS = ("head_forward",)      # 화면을 옮기지 않는 참고점(R-06 알림 자세)
 D_SCREEN = 0.60
 POS_TOL, ROT_TOL = 1e-3, 1e-2          # 닿음 기준: 위치 1 mm, 자세 0.01 rad
 LIMITS = {"R-08": 0.040, "R-09": 0.030, "R-10": 0.050, "겹침": 0.0, "받침": 0.0}   # 간격 기준(m)
@@ -55,6 +60,7 @@ class Reach:
         self.key = {m.key(i).name: i for i in range(m.nkey)}
         self.site = m.site("monitor_screen_center").id
         self.eye = m.site("user_eye").id
+        self.head = m.body("person_user_head").id
         self.lim = m.jnt_range[:6].copy()
         self.nq = 6
         gid = lambda n: m.geom(n).id
@@ -95,9 +101,22 @@ class Reach:
         mujoco.mj_forward(m, d)
         return d.site_xpos[self.eye].copy()
 
+    def gaze_dir(self):
+        """현재 사람 머리(person_user_head)가 향한 시선 방향 단위벡터(로컬 +y)."""
+        g = self.d.xmat[self.head].reshape(3, 3)[:, 1].copy()
+        return g / np.linalg.norm(g)
+
+    def aim_dir(self):
+        """목표 기준 방향: 시선이 위로 향하면(기대기) 시선 방향, 수평이거나 아래로 향하면 수평 방향(시선의 수평 성분)."""
+        g = self.gaze_dir()
+        if g[2] > 1e-6:
+            return g
+        h = np.array([g[0], g[1], 0.0])
+        return h / np.linalg.norm(h)
+
     @staticmethod
     def target_rot(eye, target):
-        """화면(모니터 -y 면)이 눈을 보는 자세. 위쪽은 +z."""
+        """화면(모니터 -y 면)이 기준 방향에 수직으로 눈을 보는 자세. 가로는 수평."""
         n = eye - target
         n = n / np.linalg.norm(n)
         y = -n
@@ -105,6 +124,34 @@ class Reach:
         x /= np.linalg.norm(x)
         z = np.cross(x, y)
         return np.stack([x, y, z], axis=1)
+
+    def screen_metrics(self, q, eye, gaze, aim):
+        """해 q에서의 시선 각도, 화면 기울기(법선 수평 대비 각), 기준 방향 수직 오차(deg), 기준 선에서 벗어난 거리(mm), 눈–화면 거리(m).
+        기준 방향 aim은 시선이 위로 향할 때만 시선, 아니면 수평이다(수평 기준이면 수직 오차 = 화면이 수직에서 기운 각, 벗어난 거리 = 화면 가운데 높이 − 눈 높이)."""
+        d = self.d
+        d.qpos[:6] = q
+        mujoco.mj_kinematics(self.m, d)
+        mujoco.mj_comPos(self.m, d)
+        pos = d.site_xpos[self.site].copy()
+        R = d.site_xmat[self.site].reshape(3, 3)
+        gaze_deg = float(np.degrees(np.arctan2(gaze[2], np.hypot(gaze[0], gaze[1]))))
+        n_front = -R[:, 1]   # 화면 앞면 법선(사용자 쪽)
+        screen_tilt_deg = float(np.degrees(np.arctan2(n_front[2], np.hypot(n_front[0], n_front[1]))))
+        perp_err_deg = float(np.degrees(np.arccos(np.clip(float(np.dot(n_front, -aim)), -1.0, 1.0))))
+        rel = pos - eye
+        x_gaze = np.cross(aim, [0.0, 0.0, 1.0])
+        x_gaze /= np.linalg.norm(x_gaze)
+        gaze_up = np.cross(x_gaze, aim)
+        gaze_offset_mm = float(np.dot(rel, gaze_up) * 1000.0)
+        actual_dist_m = float(np.linalg.norm(rel))
+        return {
+            "gaze_deg": gaze_deg,
+            "basis": "시선" if aim[2] > 1e-6 else "수평",
+            "screen_tilt_deg": screen_tilt_deg,
+            "perp_err_deg": perp_err_deg,
+            "gaze_offset_mm": gaze_offset_mm,
+            "actual_dist_m": actual_dist_m,
+        }
 
     # ---- 역기구학 ----
     def _err(self, q, target, Rt):
@@ -189,9 +236,10 @@ class Reach:
         return q
 
     # ---- 목표 하나 ----
-    def attempt(self, eye, dist, seeds, rng_seed=0, q_key=None, penalty_tries=0):
-        """눈에서 +y로 dist 떨어진 목표에 닿는 해를 찾는다. (valid: 간격까지 지키는 (q, 간격) 또는 None, reached: 닿지만 간격을 어긴 해 목록)"""
-        target = eye + np.array([0.0, dist, 0.0])
+    def attempt(self, eye, dist, seeds, rng_seed=0, q_key=None, penalty_tries=0, gaze=None):
+        """눈에서 기준 방향(gaze 인자, 없으면 aim_dir())으로 dist 떨어진 목표에 닿는 해를 찾는다. (valid: 간격까지 지키는 (q, 간격) 또는 None, reached: 닿지만 간격을 어긴 해 목록)"""
+        g = self.aim_dir() if gaze is None else gaze
+        target = eye + dist * g
         Rt = self.target_rot(eye, target)
         rng = np.random.default_rng(rng_seed)
         starts = ([q_key] if q_key is not None else []) + [rng.uniform(self.lim[:, 0], self.lim[:, 1]) for _ in range(seeds)]
@@ -227,12 +275,15 @@ class Reach:
     def check(self, key, dist=D_SCREEN, seeds=60):
         """한 키프레임 목표. 결과 딕셔너리: status(닿음·간격 위반·모자람), clear(간격 m), short(눈–화면 거리를 이만큼(m) 줄이면 닿음), q."""
         eye = self.set_person(key)
+        gaze = self.gaze_dir()
+        aim = self.aim_dir()
         q_key = self.m.key_qpos[self.key[key]][:6].copy()
-        target, Rt, best, reached = self.attempt(eye, dist, seeds, q_key=q_key, penalty_tries=6)
-        out = {"key": key, "target": target, "eye": eye, "short": 0.0, "dist": dist}
+        target, Rt, best, reached = self.attempt(eye, dist, seeds, q_key=q_key, penalty_tries=6, gaze=aim)
+        out = {"key": key, "target": target, "eye": eye, "gaze": gaze, "aim": aim, "reference": key in REFERENCE_KEYS, "short": 0.0, "dist": dist}
         if best is not None:
             q, c = self.refine(*best, target, Rt)
             out.update(status="닿음", q=q, clear=c)
+            out.update(self.screen_metrics(q, eye, gaze, aim))
             return out
         if reached:                      # 닿기는 하나 간격을 어김: 가장 덜 어기는 해
             q, c, v = min(reached, key=lambda t: max(t[2].values()))
@@ -245,9 +296,10 @@ class Reach:
                 if ep < ep_best:
                     ep_best, q = ep, q2
             out.update(status="모자람", q=q, clear=self.clearances(q))
+        out.update(self.screen_metrics(q, eye, gaze, aim))
         # 눈–화면 거리를 줄여 간격을 지키며 닿는 가장 먼 거리를 찾는다(25 mm 간격으로 내려가다 처음 되는 곳에서 2 mm까지 이분)
         def ok(dd):
-            return self.attempt(eye, dd, 24, rng_seed=2, q_key=q_key)[2] is not None
+            return self.attempt(eye, dd, 24, rng_seed=2, q_key=q_key, gaze=aim)[2] is not None
         lo = None
         dd = dist
         while dd > 0.10:
@@ -283,7 +335,8 @@ def fmt(res):
         detail = f"간격 위반 {v} · 눈–화면 거리를 {ge}{mm:.0f} mm 줄여야 지킴(간격 지키는 최대 눈–화면 거리 {res['dist'] - res['short']:.3f} m)"
     else:
         detail = f"모자람 {ge}{mm:.0f} mm(눈–화면 거리를 이만큼 줄여야 닿음, 최대 거리 {res['dist'] - res['short']:.3f} m)"
-    return f"{res['key']:<13} 목표 y {res['target'][1]:+.3f} z {res['target'][2]:.3f} | {detail} | 간격(mm) {gaps}"
+    angles = f"{res['basis']}기준{'(참고점)' if res['reference'] else ''} 시선 {res['gaze_deg']:+.1f}° 화면기울기 {res['screen_tilt_deg']:+.1f}° 수직오차 {res['perp_err_deg']:.2f}°"
+    return f"{res['key']:<13} 목표 y {res['target'][1]:+.3f} z {res['target'][2]:.3f} | {angles} | {detail} | 간격(mm) {gaps}"
 
 
 def main(argv):
