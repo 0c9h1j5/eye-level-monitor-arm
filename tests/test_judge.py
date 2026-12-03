@@ -1,13 +1,13 @@
-"""D03 판정 규칙 시험: R-01·R-02·R-03, 충돌 0, 안전 중단. 작성 최현준.
+"""D03 판정 규칙 시험: R-01·R-02·R-03, 충돌 0, 안전 중단, 접촉 없는 간격 위반. 작성 최현준.
 
-간격(40·30·50 mm)과 경로 전체의 충돌은 장면 시뮬레이션 시험에서 따로 잰다.
+간격(40·30·50 mm)과 경로 전체의 충돌은 장면 시뮬레이션 시험에서 따로 재고, 그 결과(간격 위반 여부)를 판정 입력으로 받는다.
 """
 from judge import judge_episode
 
 
 def run(**kw):
     base = dict(eye_screen_m=0.60, height_err_mm=0.0, settle_s=3.0,
-                collisions=0, safety_stop=False)
+                collisions=0, safety_stop=False, clearance_violation=False)
     base.update(kw)
     return judge_episode(**base)
 
@@ -58,3 +58,8 @@ def test_safety_stop_with_collision_is_fail():  # 안전 중단이어도 충돌�
 
 def test_negative_settle_is_fail():  # R-03 맞춘 시간은 0 이상
     assert run(settle_s=-0.1) == "fail"
+
+
+def test_clearance_violation_without_contact_is_fail():  # 뒷벽 20 mm(R-09 기준 30 mm 위반), 접촉 0, 나머지는 모두 기준 안
+    assert run(eye_screen_m=0.60, height_err_mm=0.0, settle_s=3.0, collisions=0,
+               clearance_violation=True) == "fail"
