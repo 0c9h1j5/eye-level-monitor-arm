@@ -50,14 +50,14 @@ TRACKED_SITES = (
 
 
 def solve_pose(reach, key):
-    """check_reach.Reach.check(key)로 시선 기준 간격 지키는 최대 거리 해(q, dist, clearances)를 구한다."""
+    """check_reach.Reach.check(key)로 기준 방향(기대기만 시선, 나머지 수평) 간격 지키는 최대 거리 해(q, dist, clearances)를 구한다."""
     res = reach.check(key)
     if res["status"] == "닿음":
         return res, res["dist"], res["q"].copy(), dict(res["clear"])
 
     max_dist = res["dist"] - res["short"]
     eye = reach.set_person(key)
-    gaze = reach.gaze_dir()
+    gaze = reach.aim_dir()
     q_key = reach.m.key_qpos[reach.key[key]][:6].copy()
     target, Rt, best, _ = reach.attempt(eye, max_dist, 24, rng_seed=2, q_key=q_key, gaze=gaze)
     if best is None:
@@ -123,10 +123,11 @@ def export(model_path, out_path):
         # 사람 mocap·물건·팔 관절각을 모두 반영하고 정방향 기구학을 갱신한다
         eye = reach.set_person(key)
         gaze = reach.gaze_dir()
+        aim = reach.aim_dir()
         d.qpos[:6] = q_rad
         mujoco.mj_forward(m, d)
 
-        target = eye + dist_m * gaze
+        target = eye + dist_m * aim
         Rt = reach.target_rot(eye, target)
         ep, _ = reach._err(q_rad, target, Rt)
         pos_err = float(np.linalg.norm(ep))
@@ -136,7 +137,7 @@ def export(model_path, out_path):
             raise RuntimeError(
                 f"{key}: 검증 실패 pos_err={pos_err:.6f} rot_err={rot_err:.6f} viol={viol}"
             )
-        metrics = reach.screen_metrics(q_rad, eye, gaze)
+        metrics = reach.screen_metrics(q_rad, eye, gaze, aim)
         # _err/screen_metrics 뒤에도 전체 데이터(geom_xpos·geom_xmat·body·site)를 최신 상태로 맞춘다
         mujoco.mj_forward(m, d)
 
@@ -165,6 +166,9 @@ def export(model_path, out_path):
             "pos_err_m": pos_err,
             "rot_err_rad": rot_err,
             "gaze": [float(x) for x in gaze],
+            "aim": [float(x) for x in aim],
+            "basis": metrics["basis"],
+            "reference": key in check_reach.REFERENCE_KEYS,
             "gaze_deg": metrics["gaze_deg"],
             "screen_tilt_deg": metrics["screen_tilt_deg"],
             "perp_err_deg": metrics["perp_err_deg"],
