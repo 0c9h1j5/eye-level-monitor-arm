@@ -1,9 +1,9 @@
 """닿는지 확인 그림(옆에서 본 y–z). 작성 최현준.
 
-v1(빨간 테두리 칸)·v2(청록 채운 칸): x = 0 면(사람 앞 가운데)의 y–z 격자점(40 mm 간격)마다 화면이 사람 쪽을 똑바로 보는 자세(위쪽 +z)로 역기구학을 풀어,
+두 모델(첫째 빨간 테두리 칸, 둘째 청록 채운 칸. 인자 파일 이름의 vN이 범례): x = 0 면(사람 앞 가운데)의 y–z 격자점(40 mm 간격)마다 화면이 사람 쪽을 똑바로 보는 자세(위쪽 +z)로 역기구학을 풀어,
 모니터·모니터암과 책상·물건 40 mm(R-08)·뒷벽 30 mm(R-09)·팔-모니터 겹침 조건(check_reach와 같은 조건)을 지키며 실제로 닿는 점만 칸으로 칠한다(볼록 껍질로 메우지 않는다).
-노란 X = 목표 5곳, 빨간 별 = v1에서 눈–화면 0.60 m에 못 닿은 곳(check_reach 결과), 청록 원 = v2에서도 못 닿은 곳.
-사용: uv run python scripts/plot_reach.py models/monitor_arm_v1.xml models/monitor_arm_v2.xml docs/img/reach_v1_v2.png
+노란 X = 목표 5곳, 빨간 별 = 첫째 모델이 눈–화면 0.60 m에 못 닿은 곳(check_reach 결과), 청록 원 = 둘째 모델도 못 닿은 곳.
+사용: uv run python scripts/plot_reach.py models/monitor_arm_v1.xml models/monitor_arm_v3.xml docs/img/reach_v1_v3.png
 """
 import sys
 from pathlib import Path
@@ -45,6 +45,7 @@ def region(model_path, seed=0):
 
 
 def main(v1, v2, out):
+    n1l, n2l = Path(v1).stem[-2:], Path(v2).stem[-2:]
     h1, n1 = region(v1)
     h2, n2 = region(v2)
     print("범위 점 수", n1, n2)
@@ -99,9 +100,9 @@ def main(v1, v2, out):
         dr.line([cx - 9, cy - 9, cx + 9, cy + 9], fill=(235, 190, 0), width=4)
         dr.line([cx - 9, cy + 9, cx + 9, cy - 9], fill=(235, 190, 0), width=4)
         ox, oy = {"sit": (-185, -34), "head_forward": (-30, -96), "lean": (24, 14), "recline": (-215, -22), "stand": (-70, -34)}[k]
-        txt = k if b["status"] == "닿음" else f"{k}\nv1 최대 {a['dist'] - a['short']:.3f} m\nv2 최대 {b['dist'] - b['short']:.3f} m"
+        txt = k if b["status"] == "닿음" else f"{k}\n{n1l} 최대 {a['dist'] - a['short']:.3f} m\n{n2l} 최대 {b['dist'] - b['short']:.3f} m"
         if a["status"] == "닿음" and b["status"] == "닿음":
-            txt = f"{k} (v1·v2 닿음)"
+            txt = f"{k} ({n1l}·{n2l} 닿음)"
         bb = dr.multiline_textbbox((cx + ox, cy + oy), txt, font=fs)
         dr.rectangle([bb[0] - 3, bb[1] - 2, bb[2] + 3, bb[3] + 2], fill=(250, 250, 250), outline=(215, 215, 215))
         dr.multiline_text((cx + ox, cy + oy), txt, font=fs, fill=(60, 60, 60))
@@ -118,11 +119,11 @@ def main(v1, v2, out):
     lx, ly = 1000, 60
     dr.rectangle([lx - 6, ly - 8, lx + 400, ly + 150], fill=(255, 255, 255), outline=(200, 200, 200))
     dr.text((lx, ly), "화면 가운데가 닿는 격자점(옆에서)", font=f, fill=(30, 30, 30))
-    dr.rectangle([lx, ly + 32, lx + 22, ly + 54], outline=(210, 40, 40), width=2); dr.text((lx + 30, ly + 28), "v1", font=f, fill=(210, 40, 40))
-    dr.rectangle([lx + 100, ly + 32, lx + 122, ly + 54], fill=(150, 210, 210), outline=(0, 150, 150)); dr.text((lx + 130, ly + 28), "v2", font=f, fill=(0, 150, 150))
+    dr.rectangle([lx, ly + 32, lx + 22, ly + 54], outline=(210, 40, 40), width=2); dr.text((lx + 30, ly + 28), n1l, font=f, fill=(210, 40, 40))
+    dr.rectangle([lx + 100, ly + 32, lx + 122, ly + 54], fill=(150, 210, 210), outline=(0, 150, 150)); dr.text((lx + 130, ly + 28), n2l, font=f, fill=(0, 150, 150))
     dr.line([lx, ly + 76, lx + 14, ly + 90], fill=(235, 190, 0), width=4); dr.line([lx, ly + 90, lx + 14, ly + 76], fill=(235, 190, 0), width=4)
     dr.text((lx + 24, ly + 66), "목표 5곳(눈 + 0.60 m)", font=f, fill=(60, 60, 60))
-    dr.text((lx, ly + 100), "★ v1이 못 닿은 곳  ○ v2도 못 닿은 곳", font=fs, fill=(60, 60, 60))
+    dr.text((lx, ly + 100), f"★ {n1l}이 못 닿은 곳  ○ {n2l}도 못 닿은 곳", font=fs, fill=(60, 60, 60))
     dr.text((lx, ly + 124), f"MuJoCo {mujoco.__version__} · 점=눈 회색선=눈→목표", font=fs, fill=(110, 110, 110))
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     img.save(out)
