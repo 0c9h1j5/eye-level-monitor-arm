@@ -1,0 +1,38 @@
+# Blender 장면 — 모니터암 v3
+
+작성 최현준
+
+MuJoCo 기준 모델(`models/monitor_arm_v3.xml`)과 장면(`scenes/desk.xml`, `scenes/monitor.xml`)의 치수·위치를 그대로 옮겨 만든 Blender 5.3 장면과 렌더다. 좌표계는 MuJoCo와 같다(+z 위, 단위 m).
+
+## 만드는 법
+
+```bash
+uv run python scripts/export_blender.py
+/opt/homebrew/bin/blender -b -P blender/build_scene.py
+```
+
+- 첫 줄: MuJoCo 4.1.0으로 `scenes/desk.xml` + `models/monitor_arm_v3.xml`을 불러 `scripts/check_reach.py`와 같은 계산으로 5개 자세의 간격 지키는 최대 거리 해를 풀고, 모든 geom의 위치·자세·크기·종류를 `blender/scene_v3_poses.json`에 저장한다.
+- 둘째 줄: JSON을 읽어 `blender/monitor_arm_v3.blend`를 만들고, EEVEE(1280×720)로 자세 5개 × 2개 각도(`side`, `persp`) 10장과 모음 그림(`docs/img/blender_v3_grid.png`)을 렌더한다. 렌더 없이 `.blend`만 만들려면 뒤에 `-- --no-render`를 붙인다.
+
+## 파일 설명
+
+| 파일 | 설명 |
+| --- | --- |
+| `scripts/export_blender.py` | MuJoCo에서 5개 자세의 v3 관절각과 전체 geom(55개) 변환·치수를 JSON으로 추출하는 스크립트 |
+| `blender/scene_v3_poses.json` | 자세 5개(`sit`, `lean`, `recline`, `stand`, `head_forward`)별 관절각·간격·모든 geom의 위치·회전행렬·크기 |
+| `blender/build_scene.py` | JSON으로 Blender 장면을 생성·저장하고 EEVEE 렌더 10장과 그리드 1장을 출력하는 스크립트 |
+| `blender/monitor_arm_v3.blend` | 완성된 Blender 장면 파일(프레임 1~5에 자세 5개를 상수 보간 키프레임·타임라인 마커로 배치) |
+| `docs/img/blender_v3_<자세>_{side,persp}.png` | 자세 5개 × 옆(`+x` 쪽)·비스듬히(앞 왼쪽 위) 렌더 10장(1280×720, EEVEE) |
+| `docs/img/blender_v3_grid.png` | 5개 자세의 `persp`·`side` 렌더를 한 장에 모은 비교 그림 |
+
+## 장면 구성과 자세(프레임 1~5)
+
+`blender blender/monitor_arm_v3.blend`로 열고 타임라인 1~5 프레임을 옮기면 자세 5개를 차례로 볼 수 있다. 각 자세는 `scripts/check_reach.py models/monitor_arm_v3.xml`이 찾는 간격 지키는 최대 눈–화면 거리 해다.
+
+- 프레임 1 `sit`: 눈–화면 0.600 m (닿음)
+- 프레임 2 `lean`: 눈–화면 0.505 m (R-09 31.3 mm)
+- 프레임 3 `recline`: 눈–화면 0.584 m (R-08 40.6 mm)
+- 프레임 4 `stand`: 눈–화면 0.600 m (닿음)
+- 프레임 5 `head_forward`: 눈–화면 0.586 m (R-09 30.1 mm)
+
+재질은 구분용 단순 재질로 넣었다(책상 나무색, 벽 회색, 팔 짙은 회색, 모니터 검정·화면 파랑, 웹캠 검정, 사람 반투명). `scenes/desk.xml`의 `clamp_mark`(x = -0.25 m)도 장면 XML 값 그대로 들어 있으며, v3 팔 받침 중심은 x = -0.45 m, y = 0.27 m다.
