@@ -15,9 +15,9 @@ D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 초안
 
 <table>
 <tr><th width="150" align="left">항목</th><th width="730" align="left">내용</th></tr>
-<tr><td>로봇 모델</td><td>기준 모델은 6일차 기구 설계의 v2(<code>models/monitor_arm_v2.xml</code>, 6축 모니터암: 수직 다관절, 윗팔 450 mm · 앞팔 300 mm · 어깨 높이 180 mm · 손목 중심→J6 피벗 뒤 56 mm·아래 80 mm). 클램프(베이스 축)는 책상 뒤 끝에서 80 mm 안쪽, x = -0.45 m(책상면 위)다. 맨 위 몸체 이름 <code>arm_base</code>, 관절 j1~j6에 위치 구동기 6개를 달고 손끝에 모니터를 단다. <b>장면 파일 <code>scenes/desk.xml</code>은 아직 4일차의 V3 원본(<code>arm/monitor_arm.xml</code>, x = -0.25 m, 손목 뒤 80 mm)을 불러온다.</b> v2로 바꾸면 keyframe 관절각을 다시 풀고 C클램프 표시(x = -0.25)를 옮겨야 한다. 이유와 계산은 <code>docs/D06-3_mechanism.md</code></td></tr>
+<tr><td>로봇 모델</td><td>기준 모델은 6일차 기구 설계의 v3(<code>models/monitor_arm_v3.xml</code>, 6축 모니터암: 수직 다관절, 윗팔 450 mm · 앞팔 300 mm · 어깨 높이 180 mm · 손목 중심→J6 피벗 뒤 56 mm·앞팔 끝 너머 80 mm). 클램프(베이스 축)는 책상 뒤 끝에서 80 mm 안쪽, x = -0.45 m(책상면 위)다. 맨 위 몸체 이름 <code>arm_base</code>, 관절 j1~j6에 위치 구동기 6개를 달고 손끝에 모니터를 단다. <b>장면 파일 <code>scenes/desk.xml</code>은 아직 4일차의 V3 원본(<code>arm/monitor_arm.xml</code>, x = -0.25 m, 손목 뒤 80 mm)을 불러온다.</b> v3로 바꾸면 keyframe 관절각을 다시 풀고 C클램프 표시(x = -0.25)를 옮겨야 한다. 이유와 계산은 <code>docs/D06-3_mechanism.md</code></td></tr>
 <tr><td>작업 물체</td><td>27인치 모니터 1대: 몸체 이름 <code>monitor</code>, 상자 615 × 55 × 365 mm(x 가로 · y 두께 · z 높이), 장착판 포함 몸체 하나로 5.0 kg(잠정). 표시점: 화면 가운데(<code>monitor_screen_center</code>, 사용자 쪽 앞면), 몸체 모서리 4개(<code>monitor_corner_*</code>)</td></tr>
-<tr><td>고정물</td><td>책상 1.50 × 0.70 m, 상판 두께 30 mm. 의자 1(앉는 면 높이 0.45 m. 의자 본체 <code>chair</code>와 등받이 <code>chair_back</code>이 각각 mocap 몸체라 서기 자세에서 의자를 뒤로 빼고 등받이를 바로·기울임 두 자세로 둔다). 뒷벽 <code>wall_back</code>(몸체, 두께 50 mm 상자 geom). C클램프 표시: 클램프에 물린 J1(팔 받침 축) 위치는 책상 가운데를 x 0, y 0으로 두고(+y가 벽 쪽) 앞뒤 y +0.27 m(책상 뒤 끝에서 80 mm 안쪽), 높이 책상면 위 z 0.72 m다. 좌우는 지금 장면(V3)이 x -0.25 m(가운데에서 왼쪽 250 mm), 6일차 기준 모델 v2가 x -0.45 m(가운데에서 왼쪽 450 mm, 책상 왼쪽 끝 x -0.75 m에서 300 mm)다</td></tr>
+<tr><td>고정물</td><td>책상 1.50 × 0.70 m, 상판 두께 30 mm. 의자 1(앉는 면 높이 0.45 m. 의자 본체 <code>chair</code>와 등받이 <code>chair_back</code>이 각각 mocap 몸체라 서기 자세에서 의자를 뒤로 빼고 등받이를 바로·기울임 두 자세로 둔다). 뒷벽 <code>wall_back</code>(몸체, 두께 50 mm 상자 geom). C클램프 표시: 클램프에 물린 J1(팔 받침 축) 위치는 책상 가운데를 x 0, y 0으로 두고(+y가 벽 쪽) 앞뒤 y +0.27 m(책상 뒤 끝에서 80 mm 안쪽), 높이 책상면 위 z 0.72 m다. 좌우는 지금 장면(V3)이 x -0.25 m(가운데에서 왼쪽 250 mm), 6일차 기준 모델 v3가 x -0.45 m(가운데에서 왼쪽 450 mm, 책상 왼쪽 끝 x -0.75 m에서 300 mm)다</td></tr>
 <tr><td>책상 위 물건</td><td>아래 표. 4개 모두 <code>freejoint</code>를 가진 몸체이고, geom 가운데는 물건 바닥에서 반높이 위(예: 머그 가운데 z = 0.72 + 0.06 = 0.78 m)</td></tr>
 <tr><td>사람 대역</td><td>사람 대역은 1명이고 mocap 몸체 4개로 이뤄진다: <code>person_user</code>(골반·몸통·위팔·아래팔·손), <code>person_user_head</code>(머리·목·눈. 몸통과 따로 움직여 고개만 내미는 자세도 만든다), <code>person_user_thigh</code>(허벅지), <code>person_user_shin</code>(정강이·발. 서기 자세에서 다리를 곧게 펴려고 따로 둔 D07 밖 보조 몸체). 표시점 <code>user_eye</code>(두 눈 가운데, 머리에), <code>user_shoulder_l</code>·<code>user_shoulder_r</code>(몸통에). 장면 전체의 mocap 몸체는 의자 둘을 합해 6개다(keyframe <code>mpos</code>·<code>mquat</code> 순서: <code>chair</code>, <code>chair_back</code>, <code>person_user</code>, <code>person_user_head</code>, <code>person_user_thigh</code>, <code>person_user_shin</code>). R-10 사람 몸 범위는 <code>person_user</code>와 <code>person_user_head</code> 둘이다(머리·몸·팔·손). 다리는 책상 아래라 뺀다(<code>check_scene.py</code>·<code>check_reach.py</code>가 같은 값을 쓴다)</td></tr>
 <tr><td>충돌 설정</td><td>접촉은 contype·conaffinity 비트로 가른다(두 geom의 <code>contype &amp; conaffinity</code>를 서로 맞대 0이 아니면 접촉). 월드(책상·물건·뒷벽·의자·바닥)는 기본값 1/1, 모니터암·모니터는 contype 2 / conaffinity 5(월드 1과 사람 4에 부딪히고 팔끼리는 안 부딪힘), 사람 몸 geom은 contype 4 / conaffinity 0(모니터암·모니터에만 접촉이 잡히고 책상·벽·물건·의자와는 안 부딪힘). 눈·눈동자·화면 면·표시용 geom은 접촉 없음(0/0). 접촉이 없는 간격 위반(예: 뒷벽 20 mm)은 접촉이 아니라 최단 거리로 잰다(D06 인터페이스 ⑥·⑧)</td></tr>
@@ -84,7 +84,7 @@ keyframe에 넣는 값
 - 장면 v0의 모니터암은 보이기·자세 확인용이다. 모니터를 버티는 힘은 7일차 구동 설계에서 본다(장면에서는 위치 구동기와 중력 보상으로 자세를 지킨다).
 - 모니터암 모델은 우리 이전 작업이라 라이선스 문제가 없다. 가져온 원본 파일과 커밋을 `scenes/arm/SOURCE.md`에 적는다. 처음 v0에서 썼던 Menagerie UR5e는 너무 커서 바꿨다(PR #5 기록).
 - 팔 모델(`models/`·`scenes/arm/`)은 `<compiler angle="radian" autolimits="true"/>`를 스스로 갖는다. 그래서 `desk.xml` 없이 따로 열어도 관절 범위와 모양이 같다.
-- 장면의 팔(V3 원본)은 손목 J5 범위가 ±210°다. 장면 keyframe의 j5 = -3.326 rad(약 -191°)가 이 범위 안이어야 해서 v2로 바꿀 때 keyframe을 다시 풀면서 함께 고친다. v1·v2 모델은 ±150°다(`docs/D06-3_mechanism.md`).
+- 장면의 팔(V3 원본)은 손목 J5 범위가 ±210°다. 장면 keyframe의 j5 = -3.326 rad(약 -191°)가 이 범위 안이어야 해서 v3로 바꿀 때 keyframe을 다시 풀면서 함께 고친다. v1·v2·v3 모델은 ±150°다(`docs/D06-3_mechanism.md`).
 - 줄이기 전 구성표(다른 사람 대역, 클램프 깊이 카메라, 벽 없음 전환, 화면 끝 보기 자세)는 브랜치 `day4-scene-full`에 있다.
 
 ## 바뀐 기록
@@ -95,3 +95,4 @@ keyframe에 넣는 값
 - 2026-12-03 v0.4 물건 표: 노트북 처음 위치 y +0.05를 +0.03으로 옮기고(팔 받침 가장자리와 45 mm → 65 mm), 무작위 조건에 '팔 받침과 띄우기'를 더했다. 이전 값에서는 노트북이 +y로 45 mm 넘게 움직이면 팔 받침과 겹쳤다.
 - 2026-12-03 v0.4 충돌 설정 줄을 더했다. 이전에는 팔·모니터가 contype 2 / conaffinity 0이어서 책상·물건·뒷벽을 뚫어도 접촉이 0개였고 사람 몸도 접촉이 안 잡혔다.
 - 2026-12-03 v0.4 고정물 줄: C클램프 표시에 J1(팔 받침 축) 위치(y +0.27, z 0.72, 좌우 V3 x -0.25 · v2 x -0.45)를 따로 적었다.
+- 2026-12-03 v0.4 로봇 모델 줄: 기준 모델을 6일차 v2에서 손목을 고친 v3(손목→J6 피벗 앞팔 끝 너머 80 mm)로 바꿨다. 장면 파일은 그대로(V3 원본)다. 이유는 `docs/D06-3_mechanism.md`.
