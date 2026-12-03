@@ -9,8 +9,9 @@
   간격 위반  닿는 해는 있으나 간격 조건을 지키는 해는 없음(가장 덜 어기는 해의 어느 조건이 몇 mm인지 적음)
   모자람    닿는 해가 없음(위치·자세가 안 맞음)
 모자란 거리(mm) = 눈–화면 거리를 이만큼 줄여야(눈에서 화면 방향 직선을 따라 25 mm씩 내려가다 이분) 간격을 지키며 닿는 해가 생기는 양
-간격 조건: R-08 모니터 아래 끝(모니터 몸체)–책상면·책상 위 물건 40 mm, R-09 팔·모니터–뒷벽 30 mm,
-  R-10 팔·모니터–사람 50 mm. 그 밖에 팔이 책상 상판을 뚫지 않는지(책상, 0 mm), 윗팔·앞팔이 모니터 몸체와 겹치지 않는지(겹침, 0 mm)도 본다.
+간격 조건: R-08 모니터·모니터암(받침과 J1 윗부분처럼 책상에 붙어 고정된 부분은 뺌)–책상면·책상 위 물건 40 mm, R-09 팔·모니터–뒷벽 30 mm,
+  R-10 팔·모니터–사람 50 mm. 사람은 PERSON_BODIES(머리·목·몸통·팔·손·골반)만 본다. 책상 아래 다리(허벅지·정강이·발)는 R-10 대상(머리·몸·팔·손)이 아니라 뺀다.
+  그 밖에 몸이 서로 뚫지 않는지도 본다: 겹침 0 mm(윗팔·앞팔·손목이 모니터 몸체와, 이어져 있지 않은 팔 부분끼리 겹치지 않음), 받침 0 mm(베이스·J1이 책상 위 물건과 겹치지 않음).
 자세만 본다(한 자세에서 다음 자세로 가는 길은 보지 않는다).
 
 사용: uv run python scripts/check_reach.py models/monitor_arm_v1.xml [--selftest]
@@ -27,9 +28,10 @@ ROOT = Path(__file__).resolve().parent.parent
 KEYS = ["sit", "lean", "recline", "stand", "head_forward"]
 D_SCREEN = 0.60
 POS_TOL, ROT_TOL = 1e-3, 1e-2          # 닿음 기준: 위치 1 mm, 자세 0.01 rad
-LIMITS = {"R-08": 0.040, "R-09": 0.030, "R-10": 0.050, "책상": 0.0, "겹침": 0.0}   # 간격 기준(m)
+LIMITS = {"R-08": 0.040, "R-09": 0.030, "R-10": 0.050, "겹침": 0.0, "받침": 0.0}   # 간격 기준(m)
 NAMES = tuple(LIMITS)
-REQ = ("R-08", "R-09", "R-10")         # 요구사항 간격. 여유 계산은 이 셋만 쓴다(책상·겹침은 몸이 뚫지 않는지 보는 조건)
+REQ = ("R-08", "R-09", "R-10")         # 요구사항 간격. 여유 계산은 이 셋만 쓴다(겹침·받침은 몸이 뚫지 않는지 보는 조건)
+PERSON_BODIES = ("person_user", "person_user_head")   # R-10 사람 몸 범위. check_scene.py도 같은 값을 쓴다. 다리(person_user_thigh·shin)는 책상 아래라 뺀다
 ROT_W = 1.0                            # 간격을 지키며 푸는 벌점 풀이에서 자세 오차(rad)에 곱하는 길이(m). 결과는 자세 오차 ROT_TOL 안인 해만 쓴다
 ITEMS = ["item_mug_geom", "item_laptop_geom", "item_speaker_geom", "item_keyboard_geom"]
 
@@ -66,15 +68,23 @@ class Reach:
                     break
                 j = m.body_parentid[j]
         self.robot = [g for g in range(m.ngeom) if m.geom_bodyid[g] in under and m.geom_contype[g] != 0]
-        self.person = [g for g in range(m.ngeom) if m.body(m.geom_bodyid[g]).name.startswith("person_user")]
+        bname = lambda g: m.body(m.geom_bodyid[g]).name
+        self.person = [g for g in range(m.ngeom) if bname(g) in PERSON_BODIES]
         self.wall = [gid("wall_back_geom")]
         self.monitor = [gid("monitor_body")]
-        self.under_mon = [gid(n) for n in ITEMS] + [gid("desk_top")]
-        self.desk = [gid("desk_top")]
-        self.arm_no_base = [g for g in self.robot if m.geom(g).name not in ("base_pedestal",)]
-        # 모니터와 이어져 있지 않은 팔 부분(어깨~앞팔). 모니터 몸체와 겹치면 안 된다
-        far = {"j1_link", "j2_link", "j3_link"}
-        self.far_arm = [g for g in self.robot if m.body(m.geom_bodyid[g]).name in far]
+        self.items = [gid(n) for n in ITEMS]
+        self.under_mon = self.items + [gid("desk_top")]
+        # R-08: 모니터와 모니터암의 움직이는 부분(J2 이후). 받침(arm_base)·J1은 책상에 붙어 고정이라 뺀다
+        self.moving = [g for g in self.robot if bname(g) not in ("arm_base", "j1_link")]
+        self.fixed = [g for g in self.robot if bname(g) in ("arm_base", "j1_link")]
+        # 겹침 ①: 모니터와 이어져 있지 않은 팔 부분(어깨~손목 J5). 모니터 몸체와 겹치면 안 된다
+        far = {"j1_link", "j2_link", "j3_link", "j4_wrist", "j5_wrist"}
+        self.far_arm = [g for g in self.robot if bname(g) in far]
+        # 겹침 ②: 부모-자식으로 이어져 있지 않은 팔 몸체끼리(모니터 제외). 관절 하나로 이어진 이웃은 원래 겹쳐 있어 뺀다
+        arm = [g for g in self.robot if bname(g) != "monitor"]
+        par = m.body_parentid
+        adj = lambda a, b: m.geom_bodyid[a] == m.geom_bodyid[b] or par[m.geom_bodyid[a]] == m.geom_bodyid[b] or par[m.geom_bodyid[b]] == m.geom_bodyid[a]
+        self.self_pairs = [(a, b) for i, a in enumerate(arm) for b in arm[i + 1:] if not adj(a, b)]
 
     # ---- 자세·목표 ----
     def set_person(self, key):
@@ -132,15 +142,16 @@ class Reach:
         return best
 
     def clearances(self, q):
-        """간격(m) 4개. 사람 자세는 set_person으로 놓은 것을 쓴다."""
+        """간격(m) 5개. 사람 자세는 set_person으로 놓은 것을 쓴다."""
         self.d.qpos[:6] = q
         mujoco.mj_kinematics(self.m, self.d)
         mujoco.mj_comPos(self.m, self.d)
-        return {"R-08": self._min(self.monitor, self.under_mon),
+        selfmin = min((mujoco.mj_geomDistance(self.m, self.d, a, b, 0.5, None) for a, b in self.self_pairs), default=9.0)
+        return {"R-08": self._min(self.moving, self.under_mon),
                 "R-09": self._min(self.robot, self.wall),
                 "R-10": self._min(self.robot, self.person),
-                "책상": self._min(self.arm_no_base, self.desk),
-                "겹침": self._min(self.far_arm, self.monitor)}
+                "겹침": min(self._min(self.far_arm, self.monitor), selfmin),
+                "받침": self._min(self.fixed, self.items)}
 
     @staticmethod
     def violation(c):
