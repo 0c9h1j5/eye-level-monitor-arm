@@ -1,5 +1,7 @@
 # 개발 기록 (dev_log)
 
+파일 이름 바뀜(2026-12-03, 아래 옛 기록 본문은 쓴 그대로 둔다): docs/problem.md → D01_problem.md · charter.md → D02_charter.md · register.md → D02-1_register.md · env.md → D02-2_env.md · requirements.md → D03_requirements.md · architecture.md → D06_architecture.md · functions.md → D06-1_functions.md · concept.md → D06-2_concept.md · mechanism.md → D06-3_mechanism.md · scene.md → D07_scene.md
+
 ## 요청 1 (3일차 판정 함수)
 
 날짜: 2026-12-02
@@ -101,7 +103,7 @@ head_forward: 눈 y -0.39 z 1.19, 어깨 y -0.50 z 1.00
 
 ### 요청문
 
-[맥락] docs/scene.md v0.3의 '로봇 모델' 줄과 keyframe 절을 다시 읽어. 모니터암 원본은 이전 저장소의 models/monitor_arm_v2.xml이다: `git -C "/Users/hyjun/orca/workspaces/새싹/monitor-arm-class-submission" show origin/0c9h1j5/day6-mechanism:models/monitor_arm_v2.xml` (커밋은 같은 명령에 rev-parse로 찾는다).
+[맥락] docs/scene.md v0.3의 '로봇 모델' 줄과 keyframe 절을 다시 읽어. 모니터암 원본은 이전 저장소의 models/monitor_arm_v2.xml이다: `git -C ../../새싹/monitor-arm-class-submission show origin/0c9h1j5/day6-mechanism:models/monitor_arm_v2.xml` (커밋은 같은 명령에 rev-parse로 찾는다).
 [할 일]
 1. 그 파일에서 팔 부분(arm_base 몸체와 그 아래, 관절 j1~j6, tip 표시점)을 가져와 scenes/arm/monitor_arm.xml로 둔다. 원본의 desk_top geom과 원본의 모니터는 쓰지 않고, 우리 monitor 몸체(scenes/monitor.xml, 5.0 kg, 표시점 그대로)를 손끝에 단다. 원본 파일 경로·커밋은 scenes/arm/SOURCE.md에 적는다.
 2. 베이스 축을 (x -0.25, y 0.27, 책상면 z 0.72), C클램프 표시를 (x -0.25, y 0.35)에 둔다. 관절 6개에 위치 구동기(position actuator)를 달고, 자세가 처지지 않게 중력 보상(gravcomp)이나 충분한 kp를 쓴다. 원본 팔 geom은 충돌이 꺼져 있으니, 간격 계산이 되도록 팔 geom의 충돌을 켜되 팔끼리는 서로 충돌하지 않게(contype/conaffinity 또는 exclude) 한다.
@@ -220,6 +222,7 @@ head_forward: 눈 y -0.39 z 1.19, 어깨 y -0.50 z 1.00
 ### 요청문
 
 [맥락] 요청 5의 모델 파일, 4일차 데모 결과(기대기에서 손목이 뒷벽에 걸려 눈–화면 0.470 m에서 멈춤), `scripts/demo_motion.py`의 역기구학·간격 계산(재사용).
+  정정: 숙이기(lean). 0.470 m에서 뒷벽에 걸려 멈춘 자세는 기대기(recline)가 아니라 숙이기(lean)다. 기대기는 R-08(아래 물건) 때문에 0.604 m에서 멈춘다(요청 4 결과 표). 위 요청문은 쓴 그대로 둔다.
 [할 일]
 1. `scripts/check_reach.py`: 모델 파일을 인자로 받아, 키프레임 5개(sit, lean, recline, stand, head_forward)마다 목표 = 눈 + (0, +0.60, 0), 화면이 눈을 향함으로 역기구학(여러 시작점)을 풀고, R-08(40 mm)·R-09(30 mm)·R-10(50 mm) 간격까지 지키는 해 중 가장 가까운 것으로 "닿음 / 모자란 거리 mm / 간격 위반(어느 것, mm)"을 한 줄씩 출력한다. 목표 수 = 출력 줄 수. `--selftest`는 목표를 눈 + 1.5 m로 두어 '모자람'이 나오는지 본다.
 2. v2 후보 셋: 가. 클램프 위치를 책상 옆쪽으로, 나. 아래팔 늘리기, 다. 손목~화면 거리 줄이기. 값 몇 개만 시험, 바꾼 양과 결과만 적는다. 클램프는 책상 가장자리 안.
@@ -227,7 +230,7 @@ head_forward: 눈 y -0.39 z 1.19, 어깨 y -0.50 z 1.00
 4. `docs/mechanism.md` 초안, `docs/scene.md` 로봇 절, `docs/register.md` 줄 추가.
 [조건] 표에 없는 치수를 더하지 말고 숫자는 계산 결과에서만 쓴다. 다른 문서는 고치지 않는다.
 [완료 기준] v1/v2 출력 전체·selftest·check_scene·pytest 결과를 적고, 그림을 직접 열어 확인한다.
-[중간 질문과 주인 결정] 후보 하나만 바꾼 결과 lean을 0.60 m에 못 맞춰 질문했고, 주인이 "가(-0.45)+다(0.056)를 합친 v2로 하고, 표에는 0.60 m 닿음과 간격을 지키는 최대 눈–화면 거리를 둘 다 적는다. lean에서 0.60 m를 못 맞추는 것은 '더 이상 뒤로 못 가요' 안내와 자세 경고로 푼다(8일차)"로 정했다.
+[중간 질문과 최현준의 결정] 후보 하나만 바꾼 결과 lean을 0.60 m에 못 맞춰 질문했고, 최현준이 "가(-0.45)+다(0.056)를 합친 v2로 하고, 표에는 0.60 m 닿음과 간격을 지키는 최대 눈–화면 거리를 둘 다 적는다. lean에서 0.60 m를 못 맞추는 것은 '더 이상 뒤로 못 가요' 안내와 자세 경고로 푼다(8일차)"로 정했다.
 
 ### 결과
 

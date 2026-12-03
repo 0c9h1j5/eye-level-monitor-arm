@@ -43,7 +43,7 @@ D03 · 요구사항 명세 · 작성 최현준 · 검토 최현준 · 상태 검
 숫자 뒤의 (잠정)은 근거가 약해 시뮬레이션으로 다시 볼 숫자다.
 
 <table>
-<tr><th width="60" align="left">ID</th><th width="60" align="left">종류</th><th width="330" align="left">요구사항</th><th width="70" align="left">우선</th><th width="290" align="left">근거</th><th width="60" align="left">확인</th></tr>
+<tr><th width="60" align="left">ID</th><th width="60" align="left">종류</th><th width="330" align="left">요구사항</th><th width="70" align="left">우선</th><th width="300" align="left">근거</th><th width="60" align="left">확인</th></tr>
 <tr><td>R-01</td><td>기능</td><td>맞춘 뒤 눈–화면 거리가 0.50 m 이상 0.70 m 이하다</td><td>Must</td><td>권장 40 cm 이상(고용노동부 VDT 지침), 50~100 cm(미국 OSHA). 27인치 책상 작업에 맞춰 좁힘(잠정)</td><td>T-01</td></tr>
 <tr><td>R-02</td><td>기능</td><td>맞춘 뒤 높이 오차가 -30 mm 이상 +30 mm 이하다</td><td>Must</td><td>고개를 숙이거나 들지 않게(D01). 눈 위치 재기 15 mm + 모니터암이 화면 놓기 15 mm(잠정)</td><td>T-02</td></tr>
 <tr><td>R-03</td><td>성능</td><td>손바닥 신호 인식이 끝난 때부터 5.0초 안에 R-01·R-02를 맞춘다</td><td>Must</td><td>기다리지 않게. 사람이 손으로 맞추면 약 10초 이상(추정)</td><td>T-03</td></tr>
