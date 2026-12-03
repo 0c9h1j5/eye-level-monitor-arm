@@ -33,7 +33,7 @@
               <joint name="j4_wrist_yaw" type="hinge" axis="0 0 1" range="-3.6652 3.6652" damping="3" armature="0.02"/>
               <geom name="j4_housing" type="cylinder" pos="0 0 -0.040" size="0.0430 0.0321" contype="2" conaffinity="5" rgba="0.42 0.46 0.53 1"/>
 
-              <!-- J5 손목 피치. 범위 ±210°(장면 keyframe의 j5 = -3.326 rad가 이 범위 안이어야 해서 V3 원본 그대로 둔다. v1·v2는 ±150°) -->
+              <!-- J5 손목 피치. 범위 ±210°(장면 keyframe의 j5 = -3.326 rad가 이 범위 안이어야 해서 V3 원본 그대로 둔다. v1·v2·v3는 ±150°) -->
               <body name="j5_wrist" pos="0 0 0" gravcomp="1">
                 <joint name="j5_wrist_pitch" type="hinge" axis="1 0 0" range="-3.6652 3.6652" damping="3" armature="0.02"/>
                 <geom name="j5_housing" type="cylinder" pos="0 0 0" euler="0 1.5708 0" size="0.0430 0.0321" contype="2" conaffinity="5" rgba="0.42 0.46 0.53 1"/>

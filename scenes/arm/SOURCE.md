@@ -13,4 +13,4 @@
 4. 원본 팔 geom은 충돌이 꺼져 있었다. `contype="2" conaffinity="5"`로 켜서 월드(책상·물건·뒷벽, contype 1)와 사람 몸(contype 4)에는 부딪히고 팔끼리는 부딪히지 않게 했다. 모니터 geom도 같다. (처음에는 conaffinity를 0으로 적고 "월드와만 충돌"이라 설명했지만, MuJoCo는 두 geom의 contype과 conaffinity를 서로 맞대 `(ct_A & ca_B) | (ct_B & ca_A)`가 0이 아닐 때만 접촉을 만든다. 0이면 월드의 1/1 geom과 부딪히지 않아 접촉이 0개였다.)
 5. 위치 구동기(`position`) 6개를 `<actuator>`에 더했다.
 6. `<compiler angle="radian" autolimits="true"/>` 한 줄을 더했다. 이 줄이 없으면 파일을 따로 열 때 라디안 값이 도(degree)로 읽혀 관절이 ±3° 안에 잠기고 하우징이 서 있지 않았다(`desk.xml`에 넣을 때만 정상이었다).
-7. 손목 J5 범위는 원본(±210°) 그대로다. 장면 keyframe의 j5 = -3.326 rad가 이 범위 안이어야 하기 때문이다. `models/`의 v1·v2는 ±150°다.
+7. 손목 J5 범위는 원본(±210°) 그대로다. 장면 keyframe의 j5 = -3.326 rad가 이 범위 안이어야 하기 때문이다. `models/`의 v1·v2·v3는 ±150°다.
