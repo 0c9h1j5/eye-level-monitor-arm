@@ -50,15 +50,16 @@ TRACKED_SITES = (
 
 
 def solve_pose(reach, key):
-    """check_reach.Reach.check(key)로 간격 지키는 최대 거리 해(q, dist, clearances)를 구한다."""
+    """check_reach.Reach.check(key)로 시선 기준 간격 지키는 최대 거리 해(q, dist, clearances)를 구한다."""
     res = reach.check(key)
     if res["status"] == "닿음":
         return res, res["dist"], res["q"].copy(), dict(res["clear"])
 
     max_dist = res["dist"] - res["short"]
     eye = reach.set_person(key)
+    gaze = reach.gaze_dir()
     q_key = reach.m.key_qpos[reach.key[key]][:6].copy()
-    target, Rt, best, _ = reach.attempt(eye, max_dist, 24, rng_seed=2, q_key=q_key)
+    target, Rt, best, _ = reach.attempt(eye, max_dist, 24, rng_seed=2, q_key=q_key, gaze=gaze)
     if best is None:
         raise RuntimeError(f"{key}: 간격 지키는 최대 거리({max_dist:.4f} m) 해를 찾지 못함")
     q_best, c_best = reach.refine(*best, target, Rt)
@@ -121,10 +122,11 @@ def export(model_path, out_path):
         res, dist_m, q_rad, clearances = solve_pose(reach, key)
         # 사람 mocap·물건·팔 관절각을 모두 반영하고 정방향 기구학을 갱신한다
         eye = reach.set_person(key)
+        gaze = reach.gaze_dir()
         d.qpos[:6] = q_rad
         mujoco.mj_forward(m, d)
 
-        target = eye + np.array([0.0, dist_m, 0.0])
+        target = eye + dist_m * gaze
         Rt = reach.target_rot(eye, target)
         ep, _ = reach._err(q_rad, target, Rt)
         pos_err = float(np.linalg.norm(ep))
@@ -134,7 +136,8 @@ def export(model_path, out_path):
             raise RuntimeError(
                 f"{key}: 검증 실패 pos_err={pos_err:.6f} rot_err={rot_err:.6f} viol={viol}"
             )
-        # _err 뒤에도 전체 데이터(geom_xpos·geom_xmat·body·site)를 최신 상태로 맞춘다
+        metrics = reach.screen_metrics(q_rad, eye, gaze)
+        # _err/screen_metrics 뒤에도 전체 데이터(geom_xpos·geom_xmat·body·site)를 최신 상태로 맞춘다
         mujoco.mj_forward(m, d)
 
         transforms = {}
@@ -161,6 +164,12 @@ def export(model_path, out_path):
             "dist_m": float(dist_m),
             "pos_err_m": pos_err,
             "rot_err_rad": rot_err,
+            "gaze": [float(x) for x in gaze],
+            "gaze_deg": metrics["gaze_deg"],
+            "screen_tilt_deg": metrics["screen_tilt_deg"],
+            "perp_err_deg": metrics["perp_err_deg"],
+            "gaze_offset_mm": metrics["gaze_offset_mm"],
+            "actual_dist_m": metrics["actual_dist_m"],
             "q_rad": [float(x) for x in q_rad],
             "q_deg": [float(x) for x in np.degrees(q_rad)],
             "eye": [float(x) for x in eye],
@@ -171,7 +180,11 @@ def export(model_path, out_path):
             "geom_transforms": transforms,
         })
         gaps = " ".join(f"{k} {clearances[k]*1000:.1f}" for k in check_reach.NAMES)
-        print(f"[{frame_idx}] {key:<13} dist={dist_m:.4f} m | q(deg)={[round(float(x), 1) for x in np.degrees(q_rad)]} | 간격(mm) {gaps}")
+        print(
+            f"[{frame_idx}] {key:<13} dist={dist_m:.4f} m | 시선 {metrics['gaze_deg']:+.1f}° "
+            f"화면기울기 {metrics['screen_tilt_deg']:+.1f}° 수직오차 {metrics['perp_err_deg']:.2f}° "
+            f"시선오차 {metrics['gaze_offset_mm']:+.2f}mm | 간격(mm) {gaps}"
+        )
 
     try:
         rel_model = str(model_path.resolve().relative_to(ROOT))
