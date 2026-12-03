@@ -1,6 +1,7 @@
 """D03 판정 함수: 시험 한 번의 결과를 성공·실패·안전 중단으로 가른다.
 
-R-01(거리), R-02(높이 오차), R-03(맞춘 시간)과 충돌 0을 본다.
+R-01(거리), R-02(시선이 위로 기울면 시선 선에서 벗어난 거리, 그 밖에는 화면 가운데 높이 − 눈 높이),
+R-03(맞춘 시간)과 충돌 0을 본다.
 간격(40·30·50 mm)과 경로 전체의 충돌은 여기서 재지 않는다. 장면 시뮬레이션이 시험 내내
 잰 결과(충돌 수, 간격을 한 번이라도 어겼는지)를 입력으로 받아 판정에 합친다.
 """
@@ -10,6 +11,7 @@ def judge_episode(eye_screen_m, height_err_mm, settle_s, collisions,
                   safety_stop=False, clearance_violation=False):
     """시험 한 번을 판정해 "success", "fail", "safety_stop" 중 하나를 돌려준다.
 
+    - height_err_mm: R-02 오차(mm): 시선이 위로 기울면 화면 가운데가 시선 선에서 벗어난 거리, 그 밖에는 화면 가운데 높이 − 눈 높이.
     - 충돌이 있으면(collisions != 0) 언제나 "fail".
     - clearance_violation이 True면(시험 중 간격 R-08 40 mm·R-09 30 mm·R-10 50 mm를 한 번이라도
       어겼으면. 접촉이 없어도) 언제나 "fail". 안전 중단이어도 마찬가지다.
@@ -22,6 +24,6 @@ def judge_episode(eye_screen_m, height_err_mm, settle_s, collisions,
     if safety_stop:
         return "safety_stop"
     ok = (0.50 <= eye_screen_m <= 0.70          # R-01
-          and -30.0 <= height_err_mm <= 30.0    # R-02
+          and -30.0 <= height_err_mm <= 30.0    # R-02(기준선에서 벗어난 거리)
           and 0.0 <= settle_s <= 5.0)           # R-03
     return "success" if ok else "fail"
