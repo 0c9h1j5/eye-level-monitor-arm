@@ -483,6 +483,9 @@ def build_grid_image(poses, img_dir, out_path):
         dist_mm = round(pose["dist_m"] * 1000.0)
         gaze_deg = round(pose.get("gaze_deg", 0.0))
         gaze_str = f"{gaze_deg:+d}DEG" if gaze_deg != 0 else "0DEG"
+        basis_str = "GAZE" if pose.get("basis") == "시선" else "LEVEL"
+        if pose.get("reference"):
+            basis_str += " REF"
         for c_idx, view in enumerate(("persp", "side")):
             src = img_dir / f"blender_v3_{pname}_{view}.png"
             rgb = load_png_rgb_uint8(src)
@@ -496,7 +499,7 @@ def build_grid_image(poses, img_dir, out_path):
             x0 = pad + c_idx * (tile_w + pad)
             y0 = pad + r_idx * (bar_h + tile_h + pad)
             canvas[y0 : y0 + bar_h, x0 : x0 + tile_w] = (42, 46, 54)
-            label = f"{r_idx + 1}. {pname} - {view} ({dist_mm}mm, {gaze_str})"
+            label = f"{r_idx + 1}. {pname} - {view} ({dist_mm}mm, {gaze_str}, {basis_str})"
             draw_text(canvas, x0 + 10, y0 + 7, label, color=(238, 242, 248), scale=2)
             canvas[y0 + bar_h : y0 + bar_h + tile_h, x0 : x0 + tile_w] = small
 
