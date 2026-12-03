@@ -8,6 +8,8 @@ import sys
 import mujoco
 import numpy as np
 
+from check_reach import PERSON_BODIES   # R-10 사람 몸 범위(머리·목·몸통·팔·손·골반, 다리 제외). check_reach.py와 같은 값
+
 path = sys.argv[1] if len(sys.argv) > 1 else "scenes/desk.xml"
 m = mujoco.MjModel.from_xml_path(path)                      # 1 장면 읽기(문법 오류면 여기서 멈춤)
 
@@ -64,6 +66,8 @@ for i, k in enumerate(KEYS):
     eye = d.site("user_eye").xpos
     sh = (d.site("user_shoulder_l").xpos + d.site("user_shoulder_r").xpos) / 2
     print(f"{k}: 눈 y {eye[1]:+.2f} z {eye[2]:.2f}, 어깨 y {sh[1]:+.2f} z {sh[2]:.2f}")
+    assert d.ncon == 0, f"{k}: 처음부터 접촉 {d.ncon}개 " + str([(m.geom(c.geom1).name, m.geom(c.geom2).name) for c in d.contact])
+print("처음 접촉: 5개 자세 모두 0개(모니터암·모니터가 책상·물건·뒷벽·사람과 겹쳐 시작하지 않음)")
 
 # 6 앉기 자세의 간격(m): 모니터 아래 끝–머그, 모니터암·모니터–뒷벽, 모니터암·모니터–사람
 mujoco.mj_resetDataKeyframe(m, d, 0)
@@ -97,4 +101,4 @@ robot = {m.body(i).name for i in range(m.nbody) if under_root(i)}
 assert "monitor" in robot, "monitor가 모니터암(arm_base) 아래에 달려 있지 않음"
 print(f"간격: 모니터–머그 {min_dist({'monitor'}, {'item_mug'})*1000:.0f} mm, "
       f"모니터암·모니터–뒷벽 {min_dist(robot, {'wall_back'})*1000:.0f} mm, "
-      f"모니터암·모니터–사람 {min_dist(robot, {'person_user', 'person_user_head'})*1000:.0f} mm")
+      f"모니터암·모니터–사람 {min_dist(robot, set(PERSON_BODIES))*1000:.0f} mm")

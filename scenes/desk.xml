@@ -64,7 +64,7 @@
       <freejoint/>
       <geom name="item_mug_geom" type="cylinder" size="0.04 0.06" mass="0.35" rgba="0.9 0.9 0.9 1"/>
     </body>
-    <body name="item_laptop" pos="-0.45 0.05 0.73">
+    <body name="item_laptop" pos="-0.45 0.03 0.73">
       <freejoint/>
       <geom name="item_laptop_geom" type="box" size="0.16 0.11 0.01" mass="1.40" rgba="0.6 0.6 0.65 1"/>
     </body>
@@ -78,26 +78,26 @@
     </body>
 
     <!-- 사람 대역(등록 사용자). 몸 기준점은 엉덩이(person_user)·목 아래(person_user_head).
-         모두 mocap이라 keyframe의 mpos·mquat로만 움직이고 부딪히지 않는다(contype 0).
+         모두 mocap이라 keyframe의 mpos·mquat로만 움직인다. 몸 geom은 contype 4 / conaffinity 0이라 모니터암·모니터(conaffinity 5)와만 접촉이 잡히고(R-10) 책상·벽·물건과는 부딪히지 않는다. 눈동자 geom은 접촉 없음.
          다리는 서기 자세에서 곧게 펴야 해서 허벅지·정강이를 따로 mocap으로 둔다(D07 밖 보조 몸체) -->
     <body name="person_user" mocap="true" pos="0 -0.50 0.52">
-      <geom name="user_pelvis" type="box" pos="0 0 0" size="0.16 0.09 0.04" material="pants_user" contype="0" conaffinity="0"/>
-      <geom name="user_torso" type="box" pos="0 0 0.25" size="0.16 0.09 0.23" material="shirt_user" contype="0" conaffinity="0"/>
-      <geom name="user_deltoid_l" type="sphere" pos="-0.20 0 0.44" size="0.05" material="shirt_user" contype="0" conaffinity="0"/>
-      <geom name="user_deltoid_r" type="sphere" pos="0.20 0 0.44" size="0.05" material="shirt_user" contype="0" conaffinity="0"/>
-      <geom name="user_arm_l_up" type="capsule" fromto="-0.215 0 0.44 -0.215 0 0.25" size="0.04" material="shirt_user" contype="0" conaffinity="0"/>
-      <geom name="user_arm_l_low" type="capsule" fromto="-0.215 0 0.25 -0.215 0 0.06" size="0.035" material="skin" contype="0" conaffinity="0"/>
-      <geom name="user_hand_l" type="sphere" pos="-0.215 0 0.02" size="0.04" material="skin" contype="0" conaffinity="0"/>
-      <geom name="user_arm_r_up" type="capsule" fromto="0.215 0 0.44 0.215 0 0.25" size="0.04" material="shirt_user" contype="0" conaffinity="0"/>
-      <geom name="user_arm_r_low" type="capsule" fromto="0.215 0 0.25 0.215 0 0.06" size="0.035" material="skin" contype="0" conaffinity="0"/>
-      <geom name="user_hand_r" type="sphere" pos="0.215 0 0.02" size="0.04" material="skin" contype="0" conaffinity="0"/>
+      <geom name="user_pelvis" type="box" pos="0 0 0" size="0.16 0.09 0.04" material="pants_user" contype="4" conaffinity="0"/>
+      <geom name="user_torso" type="box" pos="0 0 0.25" size="0.16 0.09 0.23" material="shirt_user" contype="4" conaffinity="0"/>
+      <geom name="user_deltoid_l" type="sphere" pos="-0.20 0 0.44" size="0.05" material="shirt_user" contype="4" conaffinity="0"/>
+      <geom name="user_deltoid_r" type="sphere" pos="0.20 0 0.44" size="0.05" material="shirt_user" contype="4" conaffinity="0"/>
+      <geom name="user_arm_l_up" type="capsule" fromto="-0.215 0 0.44 -0.215 0 0.25" size="0.04" material="shirt_user" contype="4" conaffinity="0"/>
+      <geom name="user_arm_l_low" type="capsule" fromto="-0.215 0 0.25 -0.215 0 0.06" size="0.035" material="skin" contype="4" conaffinity="0"/>
+      <geom name="user_hand_l" type="sphere" pos="-0.215 0 0.02" size="0.04" material="skin" contype="4" conaffinity="0"/>
+      <geom name="user_arm_r_up" type="capsule" fromto="0.215 0 0.44 0.215 0 0.25" size="0.04" material="shirt_user" contype="4" conaffinity="0"/>
+      <geom name="user_arm_r_low" type="capsule" fromto="0.215 0 0.25 0.215 0 0.06" size="0.035" material="skin" contype="4" conaffinity="0"/>
+      <geom name="user_hand_r" type="sphere" pos="0.215 0 0.02" size="0.04" material="skin" contype="4" conaffinity="0"/>
       <site name="user_shoulder_l" pos="-0.20 0 0.48" size="0.012" rgba="0 1 0 1"/>
       <site name="user_shoulder_r" pos="0.20 0 0.48" size="0.012" rgba="0 1 0 1"/>
     </body>
     <body name="person_user_head" mocap="true" pos="0 -0.535 1.00">
-      <geom name="user_neck" type="capsule" fromto="0 0 -0.06 0 0 0.07" size="0.045" material="skin" contype="0" conaffinity="0"/>
-      <geom name="user_head" type="sphere" pos="0 0 0.17" size="0.095" material="skin" contype="0" conaffinity="0"/>
-      <geom name="user_nose" type="sphere" pos="0 0.098 0.16" size="0.014" rgba="0.8 0.45 0.4 1" contype="0" conaffinity="0"/>
+      <geom name="user_neck" type="capsule" fromto="0 0 -0.06 0 0 0.07" size="0.045" material="skin" contype="4" conaffinity="0"/>
+      <geom name="user_head" type="sphere" pos="0 0 0.17" size="0.095" material="skin" contype="4" conaffinity="0"/>
+      <geom name="user_nose" type="sphere" pos="0 0.098 0.16" size="0.014" rgba="0.8 0.45 0.4 1" contype="4" conaffinity="0"/>
       <site name="user_eye" pos="0 0.085 0.20" size="0.012" rgba="0 1 0 1"/>
       <!-- 눈 두 개(보기용): 흰자 지름 24 mm, 두 눈 사이 64 mm, user_eye 좌우. 충돌·질량 없음 -->
       <geom name="user_eyeball_l" type="sphere" pos="-0.032 0.080 0.20" size="0.012" rgba="0.97 0.97 0.97 1" contype="0" conaffinity="0" mass="0"/>
@@ -106,14 +106,14 @@
       <geom name="user_pupil_r" type="sphere" pos="0.032 0.0885 0.20" size="0.0065" rgba="0.02 0.02 0.02 1" contype="0" conaffinity="0" mass="0"/>
     </body>
     <body name="person_user_thigh" mocap="true" pos="0 -0.50 0.52">
-      <geom name="user_thigh_l" type="capsule" fromto="-0.09 -0.02 0 -0.09 0.40 0" size="0.06" material="pants_user" contype="0" conaffinity="0"/>
-      <geom name="user_thigh_r" type="capsule" fromto="0.09 -0.02 0 0.09 0.40 0" size="0.06" material="pants_user" contype="0" conaffinity="0"/>
+      <geom name="user_thigh_l" type="capsule" fromto="-0.09 -0.02 0 -0.09 0.40 0" size="0.06" material="pants_user" contype="4" conaffinity="0"/>
+      <geom name="user_thigh_r" type="capsule" fromto="0.09 -0.02 0 0.09 0.40 0" size="0.06" material="pants_user" contype="4" conaffinity="0"/>
     </body>
     <body name="person_user_shin" mocap="true" pos="0 -0.10 0.52">
-      <geom name="user_shin_l" type="capsule" fromto="-0.09 0 0 -0.09 0 -0.44" size="0.055" material="pants_user" contype="0" conaffinity="0"/>
-      <geom name="user_shin_r" type="capsule" fromto="0.09 0 0 0.09 0 -0.44" size="0.055" material="pants_user" contype="0" conaffinity="0"/>
-      <geom name="user_foot_l" type="box" pos="-0.09 0.05 -0.49" size="0.04 0.10 0.02" rgba="0.1 0.1 0.1 1" contype="0" conaffinity="0"/>
-      <geom name="user_foot_r" type="box" pos="0.09 0.05 -0.49" size="0.04 0.10 0.02" rgba="0.1 0.1 0.1 1" contype="0" conaffinity="0"/>
+      <geom name="user_shin_l" type="capsule" fromto="-0.09 0 0 -0.09 0 -0.44" size="0.055" material="pants_user" contype="4" conaffinity="0"/>
+      <geom name="user_shin_r" type="capsule" fromto="0.09 0 0 0.09 0 -0.44" size="0.055" material="pants_user" contype="4" conaffinity="0"/>
+      <geom name="user_foot_l" type="box" pos="-0.09 0.05 -0.49" size="0.04 0.10 0.02" rgba="0.1 0.1 0.1 1" contype="4" conaffinity="0"/>
+      <geom name="user_foot_r" type="box" pos="0.09 0.05 -0.49" size="0.04 0.10 0.02" rgba="0.1 0.1 0.1 1" contype="4" conaffinity="0"/>
     </body>
   </worldbody>
 
@@ -122,19 +122,19 @@
        ctrl = 모니터암 관절각(qpos와 같음. 중력은 gravcomp가 맡는다)
        mpos·mquat 순서 = chair, chair_back, person_user, person_user_head, person_user_thigh, person_user_shin -->
   <keyframe>
-    <key name="sit" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.05 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
+    <key name="sit" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.03 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
          mpos="0 0 0 0 -0.59 0.485 0 -0.5 0.52 0 -0.535 1 0 -0.5 0.52 0 -0.1 0.52"
          mquat="1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0"/>
-    <key name="lean" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.05 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
+    <key name="lean" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.03 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
          mpos="0 0 0 0 -0.59 0.485 0 -0.50423 0.48636 0 -0.42844 0.9478 0 -0.5 0.52 0 -0.1 0.52"
          mquat="1 0 0 0 1 0 0 0 0.99144 -0.13053 0 0 0.99619 -0.08716 0 0 1 0 0 0 1 0 0 0"/>
-    <key name="recline" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.05 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
+    <key name="recline" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.03 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
          mpos="0 0 0 0 -0.43227 0.47728 0 -0.34895 0.52264 0 -0.65409 0.77538 0 -0.34895 0.52264 0 0.05105 0.52264"
          mquat="1 0 0 0 0.91706 0.39875 0 0 0.91706 0.39875 0 0 0.99255 0.12187 0 0 1 0 0 0 1 0 0 0"/>
-    <key name="stand" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.05 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
+    <key name="stand" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.03 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
          mpos="0 -0.6 0 0 -1.19 0.485 0 -0.5 0.88 0 -0.535 1.36 0 -0.5 0.88 0 -0.5 0.52"
          mquat="1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 0.70711 -0.70711 0 0 1 0 0 0"/>
-    <key name="head_forward" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.05 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
+    <key name="head_forward" qpos="1.768 -0.231 2.153 1.639 -3.326 1.213 0.2 0.1 0.78 1 0 0 0 -0.45 0.03 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.768 -0.231 2.153 1.639 -3.326 1.213"
          mpos="0 0 0 0 -0.59 0.485 0 -0.5 0.52 0 -0.52387 1.01881 0 -0.5 0.52 0 -0.1 0.52"
          mquat="1 0 0 0 1 0 0 0 1 0 0 0 0.99144 -0.13053 0 0 1 0 0 0 1 0 0 0"/>
   </keyframe>
