@@ -9,12 +9,12 @@
   <worldbody>
     <!-- 베이스 축: 옆 x = -0.450, y = 0.270(책상 뒤 끝 0.35에서 80 mm 안), 책상면 -->
     <body name="arm_base" pos="-0.45 0.27 0.72">
-      <inertial pos="0 0 0.0585" mass="1.0" diaginertia="0.003 0.003 0.003"/>  <!-- 고정부(클램프·받침). 정적이라 토크에 영향 없음 -->
+      <inertial pos="0 0 0.0585" mass="3.1" diaginertia="0.010 0.010 0.010"/>  <!-- 고정부: 클램프·받침 1.0 kg(가정) + J1 구동부 NEMA23+EG23 2.1 kg(모터 총중량 1.20 kg + 감속기 0.93 kg: 둘 다 판매처 총중량이라 확인 필요). 정적이라 토크에 영향 없음 -->
       <geom name="base_pedestal" type="cylinder" pos="0 0 0.0585" size="0.065 0.0465" contype="2" conaffinity="5" rgba="0.28 0.31 0.36 1"/>
 
       <!-- J1 베이스 요: 기둥 위 105 mm. 범위 ±150° -->
       <body name="j1_link" pos="0 0 0.1050">
-        <inertial pos="0 0 0.075" mass="2.0" diaginertia="0.012 0.012 0.008"/>  <!-- 가정(견적 확인 필요): J2 NEMA23+유성 감속기 구동부 + 요크 -->
+        <inertial pos="0 0 0.075" mass="2.4" diaginertia="0.014 0.014 0.008"/>  <!-- 가정: J2 구동부 2.1 kg + 요크 0.3 kg -->
         <joint name="j1_base_yaw" type="hinge" axis="0 0 1" range="-2.6180 2.6180" damping="3" armature="0.02"/>
         <geom name="j1_hub" type="cylinder" pos="0 0 0.012" size="0.065 0.012" contype="2" conaffinity="5" rgba="0.42 0.46 0.53 1"/>
         <geom name="shoulder_yoke" type="box" pos="-0.0670 0 0.0495" size="0.010 0.045 0.0495" contype="2" conaffinity="5" rgba="0.18 0.20 0.25 1"/>
@@ -22,28 +22,29 @@
 
         <!-- J2 어깨 피치: 책상면 위 180 mm(0.105 + 0.075). 범위 ±110° -->
         <body name="j2_link" pos="0 0 0.0750">
-          <inertial pos="0 0 0.413" mass="2.4" diaginertia="0.040 0.040 0.004"/>  <!-- 가정: 윗팔 관 0.4 kg(중심 0.23 m) + J3 구동부 2.0 kg(팔꿈치 0.45 m) -->
-          <joint name="j2_shoulder_pitch" type="hinge" axis="1 0 0" range="-1.9199 1.9199" damping="3" armature="0.02" stiffness="22.69" springref="-1.084"/>
-          <!-- 균형 스프링 등가(가정): scripts/check_torque.py --fit이 4 kg·목표 4곳에서 맞춘 값. 실물 스프링 기구는 미정 -->
+          <inertial pos="0 0 0.415" mass="2.5" diaginertia="0.042 0.042 0.004"/>  <!-- 가정: 윗팔 관 0.4 kg(중심 0.23 m) + J3 구동부 2.1 kg(팔꿈치 0.45 m) -->
+          <joint name="j2_shoulder_pitch" type="hinge" axis="1 0 0" range="-1.9199 1.9199" damping="3" armature="0.02" stiffness="26.77" springref="-1.212"/>
+          <!-- 균형 스프링 등가(가정): scripts/check_torque.py --fit이 4 kg·목표 4곳에서 맞춘 값(링크 질량을 바꾸면 다시 맞춘다). 실물 스프링 기구는 미정 -->
           <site name="shoulder" pos="0 0 0" size="0.008" rgba="0.95 0.55 0.12 1"/>
           <geom name="upper_link" type="capsule" fromto="0 0 0.060 0 0 0.4000" size="0.028" contype="2" conaffinity="5" rgba="0.18 0.20 0.25 1"/>
 
           <!-- J3 팔꿈치 피치: 윗팔 L1 = 450 mm. 범위 ±150° -->
           <body name="j3_link" pos="0 0 0.4500">
-            <inertial pos="0 0 0.25" mass="1.3" diaginertia="0.012 0.012 0.002"/>  <!-- 가정: 아래팔 관 0.3 kg + J4 구동부 1.0 kg(끝 0.28 m) -->
+            <inertial pos="0 0 0.281" mass="2.4" diaginertia="0.020 0.020 0.003"/>  <!-- 가정: 아래팔 관 0.3 kg(중심 0.15 m) + J4 구동부 2.1 kg(끝 0.3 m) -->
             <joint name="j3_elbow_pitch" type="hinge" axis="1 0 0" range="-2.6180 2.6180" damping="3" armature="0.02"/>
+            <!-- J3 평형 스프링 검토(미적용, 주인 결정 대기): check_torque.py --fit 값 stiffness 3.36 N·m/rad, springref -6.234 rad를 joint에 달면 켜진다. springref가 -357°라 실물은 비틀림 스프링이 아니라 레버를 거친 인장 스프링 등가다 -->
             <geom name="j3_housing" type="cylinder" pos="0 0 0" euler="0 1.5708 0" size="0.0430 0.0321" contype="2" conaffinity="5" rgba="0.42 0.46 0.53 1"/>
             <geom name="forearm_link" type="capsule" fromto="0 0 0.050 0 0 0.2200" size="0.025" contype="2" conaffinity="5" rgba="0.18 0.20 0.25 1"/>
 
             <!-- J4 손목 요(앞팔 축): 앞팔 L2 = 300 mm. 범위 ±150° -->
             <body name="j4_wrist" pos="0 0 0.3000">
-              <inertial pos="0 0 0" mass="1.0" diaginertia="0.002 0.002 0.002"/>  <!-- 가정: J5 구동부 -->
+              <inertial pos="0 0 0" mass="2.1" diaginertia="0.004 0.004 0.003"/>  <!-- 가정: J5 구동부(NEMA23+EG23) -->
               <joint name="j4_wrist_yaw" type="hinge" axis="0 0 1" range="-2.6180 2.6180" damping="3" armature="0.02"/>
               <geom name="j4_housing" type="cylinder" pos="0 0 -0.040" size="0.0430 0.0321" contype="2" conaffinity="5" rgba="0.42 0.46 0.53 1"/>
 
               <!-- J5 손목 피치. 범위 ±150° -->
               <body name="j5_wrist" pos="0 0 0">
-                <inertial pos="0 -0.03 0.05" mass="0.3" diaginertia="0.0005 0.0005 0.0005"/>  <!-- 가정: 손목 블록 + J6 서보 -->
+                <inertial pos="0 -0.03 0.05" mass="0.37" diaginertia="0.0006 0.0006 0.0006"/>  <!-- 가정: 손목 블록 0.3 kg + J6 서보 STS3215 0.069 kg(Waveshare 표기) -->
                 <joint name="j5_wrist_pitch" type="hinge" axis="1 0 0" range="-2.6180 2.6180" damping="3" armature="0.02"/>
                 <geom name="j5_housing" type="cylinder" pos="0 0 0" euler="0 1.5708 0" size="0.0430 0.0321" contype="2" conaffinity="5" rgba="0.42 0.46 0.53 1"/>
                 <geom name="wrist_block" type="box" pos="0 -0.0400 0.0200" size="0.030 0.0200 0.0500" contype="2" conaffinity="5" rgba="0.18 0.20 0.25 1"/>
@@ -69,9 +70,9 @@
   <actuator>
     <!-- 구동기 한도(forcerange) = scripts/check_torque.py의 설계 토크((6 kg 정적 + 0.1 s 정지) × 1.5)를 올림한 값. 후보 부품이 이 한도를 못 채우는 축은 check_torque.py가 FAIL로 보고한다.
          J6만 실제 부품 한도: STS3215 12 V 정지 토크 30 kg·cm = 2.94 N·m(정격 연속은 0.98 N·m). kp·kv는 v3 원래 값 그대로. -->
-    <position name="a_j1" joint="j1_base_yaw" kp="400" kv="40" forcerange="-12 12"/>
-    <position name="a_j2" joint="j2_shoulder_pitch" kp="400" kv="40" forcerange="-27 27"/>
-    <position name="a_j3" joint="j3_elbow_pitch" kp="400" kv="40" forcerange="-60 60"/>
+    <position name="a_j1" joint="j1_base_yaw" kp="400" kv="40" forcerange="-14 14"/>
+    <position name="a_j2" joint="j2_shoulder_pitch" kp="400" kv="40" forcerange="-29 29"/>
+    <position name="a_j3" joint="j3_elbow_pitch" kp="400" kv="40" forcerange="-72 72"/>
     <position name="a_j4" joint="j4_wrist_yaw" kp="200" kv="20" forcerange="-10 10"/>
     <position name="a_j5" joint="j5_wrist_pitch" kp="200" kv="20" forcerange="-8 8"/>
     <position name="a_j6" joint="j6_pivot_roll" kp="200" kv="20" forcerange="-2.94 2.94"/>

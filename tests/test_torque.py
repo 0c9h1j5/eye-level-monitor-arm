@@ -43,7 +43,7 @@ def test_static_torque_ranges(res):
     s = res["static_max"][6.0]
     assert s[0] < 0.5 and s[5] < 0.5            # J1·J6는 축이 수직·화면 법선이라 정적 토크 거의 0
     assert 10 < s[1] < 20                       # J2(스프링 반영)
-    assert 25 < s[2] < 34                       # J3
+    assert 33 < s[2] < 39                       # J3(스프링 없음)
     assert res["static_max"][2.0][2] < res["static_max"][5.0][2] < s[2]   # 질량이 늘면 토크가 는다
 
 
@@ -84,3 +84,42 @@ def test_available_torque_rules():
     assert ct.available(("x", 0.44, 20, 0.94, 12.0, "")) == pytest.approx(8.272)
     assert ct.available(("x", None, 14, None, None, "")) is None                   # 확인 필요
     assert ct.available(("x", 0.44, 26.85, None, 3.0, "")) == 3.0                  # 상한만 아는 경우
+
+
+def test_drive_rule_is_70_percent():
+    assert ct.RULE == 0.7
+    # EG23-G20 가용 30 N·m → 70% = 21 N·m: J1 13.2·J4 9.2·J5 7.6(설계 토크)는 통과, J3 약 71은 탈락
+    av = ct.available(ct.NEMA23_EG23)
+    assert 0.7 * av == pytest.approx(21.0)
+
+
+def test_nema23_eg23_passes_j1_j4_j5(res):
+    av = ct.available(ct.NEMA23_EG23)
+    for j in (0, 3, 4):
+        assert res["design"][j] <= ct.RULE * av, ct.JOINTS[j]
+
+
+def test_j3_without_spring_exceeds_eg23(res):
+    assert res["design"][2] > ct.RULE * ct.available(ct.NEMA23_EG23)
+
+
+def test_spring_study_j3_and_adjustable_preload():
+    s2 = ct.spring_study(MODEL, 1)
+    s3 = ct.spring_study(MODEL, 2)
+    for s in (s2, s3):
+        assert s["k"] > 0
+        for kg in ct.PAYLOADS:
+            fixed = max(abs(v) for v in s["fixed"][kg])
+            assert s["matched"][kg] <= fixed + 1e-9            # springref를 조절하면 잔여가 줄어든다
+            assert fixed < s["nospring"][kg]                   # 스프링이 없는 것보다 낫다
+    # 모델에 달린 J2 스프링 값은 --fit과 같아야 한다(링크 질량을 바꾸면 XML을 다시 맞춘다)
+    m, _ = ct.load(MODEL)
+    j2 = m.joint("j2_shoulder_pitch").id
+    assert m.jnt_stiffness[j2] == pytest.approx(s2["k"], abs=0.05)
+    assert m.qpos_spring[m.jnt_qposadr[j2]] == pytest.approx(s2["qref"], abs=0.005)
+
+
+def test_backlash_tip_error_budget():
+    lev = ct.lever_mm(MODEL)
+    tip = [20 / 60 * np.pi / 180 * lev[j] for j in range(5)]    # J1~J5, EG23-G20 20 arcmin
+    assert sum(tip) < ct.R02_MM                                # 최악으로 더해도 R-02 15 mm 안
