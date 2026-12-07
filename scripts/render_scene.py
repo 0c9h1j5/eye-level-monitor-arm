@@ -1,7 +1,7 @@
-"""장면 v0 그림 만들기: keyframe 5개를 사람 옆에서 비스듬히 본 고정 카메라로, 앉기 자세는 cam_webcam으로도 그린다.
+"""장면 v0 그림 만들기: keyframe 5개를 사람 옆에서 비스듬히 본 고정 카메라로, 앉기 자세는 cam_base로도 그린다.
 
 사용: uv run python scripts/render_scene.py [scenes/desk.xml]
-결과: docs/img/scene_v0_<keyframe 이름>.png 5장, docs/img/scene_v0_cam_webcam.png 1장,
+결과: docs/img/scene_v0_<keyframe 이름>.png 5장, docs/img/scene_v0_cam_base.png 1장,
       docs/img/scene_v0_<keyframe 이름>_arm.png 5장(모니터암이 보이는 카메라 view_arm, 벽은 투명)
 """
 import struct
@@ -62,7 +62,7 @@ with mujoco.Renderer(m, H, W) as r:
         write_png(OUT / f"scene_v0_{name}_arm.png", r.render())
         print("저장:", OUT / f"scene_v0_{name}_arm.png")
         m.geom_rgba[WALL, 3] = 1.0
-        if i == 0:  # 앉기 자세의 웹캠 그림
-            r.update_scene(d, camera="cam_webcam", scene_option=opt)
-            write_png(OUT / "scene_v0_cam_webcam.png", r.render())
-            print("저장:", OUT / "scene_v0_cam_webcam.png")
+        if i == 0:  # 앉기 자세의 베이스 카메라 그림(v3 장면. 모니터 위 웹캠은 없다)
+            r.update_scene(d, camera="cam_base", scene_option=opt)
+            write_png(OUT / "scene_v0_cam_base.png", r.render())
+            print("저장:", OUT / "scene_v0_cam_base.png")
