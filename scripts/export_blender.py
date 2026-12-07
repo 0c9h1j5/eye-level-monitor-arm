@@ -46,6 +46,8 @@ TRACKED_SITES = (
     "monitor_corner_bl",
     "monitor_corner_br",
     "user_eye",
+    "tof_wall_site",
+    "tof_item_site",
 )
 
 
@@ -158,6 +160,24 @@ def export(model_path, out_path):
             for sn in TRACKED_SITES
         }
 
+        # 센서 표시용(PR-C): 베이스 카메라 위치·방향, ToF 광선(시작점·방향·읽은 거리, 맞은 것이 없으면 1.0 m로 그림)
+        rays = {}
+        for sname, site_name in (("tof_wall", "tof_wall_site"), ("tof_item", "tof_item_site")):
+            val = float(d.sensor(sname).data[0])
+            sid = m.site(site_name).id
+            rays[sname] = {
+                "origin": [float(x) for x in d.site_xpos[sid]],
+                "dir": [float(x) for x in d.site_xmat[sid].reshape(3, 3)[:, 2]],
+                "length": val if val >= 0 else 1.0,
+                "hit": val >= 0,
+            }
+        cid = m.camera("cam_base").id
+        sensors = {
+            "cam_base": {"pos": [float(x) for x in d.cam_xpos[cid]],
+                          "xmat": [[float(x) for x in row] for row in d.cam_xmat[cid].reshape(3, 3)]},
+            "rays": rays,
+        }
+
         poses.append({
             "name": key,
             "frame": frame_idx,
@@ -181,6 +201,7 @@ def export(model_path, out_path):
             "clearances_m": {k: float(v) for k, v in clearances.items()},
             "body_origins": body_origins,
             "sites": sites,
+            "sensors": sensors,
             "geom_transforms": transforms,
         })
         gaps = " ".join(f"{k} {clearances[k]*1000:.1f}" for k in check_reach.NAMES)
