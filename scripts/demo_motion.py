@@ -7,7 +7,8 @@
 뒷벽 35 mm 안으로 들어가는 목표는 눈–화면 거리를 줄여 멈추고 "뒷벽이 가까워요"를 띄운다.
 장면(keyframe 값)은 바꾸지 않는다.
 
-사용: uv run python scripts/demo_motion.py [--no-video]
+사용: uv run python scripts/demo_motion.py [--no-video] [--no-gravity-ff]
+  --no-gravity-ff: 중력 보상(ctrl에 중력 토크/kp를 더함)을 끄고 ctrl = 목표 각도만 준다(처짐 전후 비교용)
 결과: 표를 출력하고 docs/media/demo_motion_{back,arm}.{mp4,gif}를 만든다.
 """
 import subprocess
@@ -196,6 +197,28 @@ def nlerp(a, b, s):
     return q / np.linalg.norm(q, axis=-1, keepdims=True)
 
 
+# ---- 중력 보상(피드포워드) ----
+# v3 모델은 gravcomp가 없고 구동기가 position(kp)이라 ctrl = 목표 각도만 주면 중력 때문에 처진다(sit에서 화면이 약 12 mm).
+# 목표 각도 q에서 정지했을 때의 중력·스프링 토크 τ = qfrc_bias − qfrc_passive를 구해 ctrl = q + τ/kp로 더한다(구동기 한도로 자름).
+# --no-gravity-ff를 주면 이전 동작(ctrl = q)으로 돌려 전후를 비교할 수 있다. 실제 제어(8일차)에서 적분·중력 보상으로 바뀔 임시 방식이다.
+GRAVITY_FF = "--no-gravity-ff" not in sys.argv
+KP = m.actuator_gainprm[:6, 0].copy()
+FMAX = m.actuator_forcerange[:6, 1].copy()
+gff = mujoco.MjData(m)
+
+
+def gravity_ctrl(q):
+    """목표 각도 q(6개)에서 중력·스프링을 이기는 ctrl."""
+    if not GRAVITY_FF:
+        return q
+    gff.qpos[:] = d.qpos
+    gff.qvel[:] = 0
+    gff.qpos[:6] = q
+    mujoco.mj_forward(m, gff)
+    tau = (gff.qfrc_bias - gff.qfrc_passive)[:6]
+    return q + np.clip(tau, -FMAX, FMAX) / KP
+
+
 # ---- 자세마다 모니터암 목표를 먼저 푼다 ----
 q_cur = m.key_qpos[KEYS["sit"]][:6].copy()
 rng_ik = np.random.default_rng(0)
@@ -239,6 +262,7 @@ mujoco.mj_resetDataKeyframe(m, d, KEYS["sit"])
 mujoco.mj_forward(m, d)
 closest = {k: 9.0 for k in GROUPS}
 rows = []
+sags = []
 steps_per_frame = round(1 / FPS / m.opt.timestep)
 step = 0
 
@@ -257,7 +281,7 @@ def run_segment(label, k_from, k_to, q_from, q_to, warn):
         d.mocap_pos[:] = (1 - sp) * mpos_a + sp * mpos_b
         d.mocap_quat[:] = nlerp(mq_a, mq_b, sp)
         sa = min(max((t - PERSON_T) / ARM_T, 0.0), 1.0)
-        d.ctrl[:6] = q_from + (q_to - q_from) * minjerk(sa)
+        d.ctrl[:6] = gravity_ctrl(q_from + (q_to - q_from) * minjerk(sa))
         mujoco.mj_step(m, d)
         step += 1
         if step % 10 == 0:
@@ -279,7 +303,13 @@ def run_segment(label, k_from, k_to, q_from, q_to, warn):
     mujoco.mj_forward(m, d)
     dist = float(np.linalg.norm(d.site_xpos[SITE] - d.site_xpos[EYE]))
     herr = float((d.site_xpos[SITE][2] - d.site_xpos[EYE][2]) * 1000)
-    rows.append((ORDER[k_to], dist, herr, warn, min_dist(d, [GID("monitor_body")], GROUPS["물건"])))
+    # 처짐 = 목표 각도 q_to에서 기구학으로 계산한 화면 가운데와 실제 화면 가운데의 거리(mm)
+    gff.qpos[:] = d.qpos
+    gff.qpos[:6] = q_to
+    mujoco.mj_kinematics(m, gff)
+    sag = float(np.linalg.norm(d.site_xpos[SITE] - gff.site_xpos[SITE]) * 1000)
+    sags.append(sag)
+    rows.append((ORDER[k_to], dist, herr, warn, min_dist(d, [GID("monitor_body")], GROUPS["물건"]), sag))
 
 
 # 처음 0.5초는 그대로 둔다(첫 구간에 포함하지 않고 sit 상태를 한 번 보여 줌)
@@ -288,10 +318,11 @@ for k in range(len(ORDER) - 1):
     run_segment(f"{ORDER[k]} → {name_to}", k, k + 1, plans[k][1], q_to, warn)
 
 print("자세별 결과(자세 도착 뒤 0.5초 유지한 값)")
-print("| 자세 | 눈–화면 거리(m) | 높이 오차(mm) | 모니터 아래 끝–물건(mm) | 화면 글자 |")
-print("|---|---|---|---|---|")
-for name, dist, herr, warn, gap in rows:
-    print(f"| {name} | {dist:.3f} | {herr:+.1f} | {gap*1000:.1f} | {warn or '-'} |")
+print("| 자세 | 눈–화면 거리(m) | 높이 오차(mm) | 모니터 아래 끝–물건(mm) | 처짐(mm) | 화면 글자 |")
+print("|---|---|---|---|---|---|")
+for name, dist, herr, warn, gap, sag in rows:
+    print(f"| {name} | {dist:.3f} | {herr:+.1f} | {gap*1000:.1f} | {sag:.2f} | {warn or '-'} |")
+print(f"중력 보상 {'켬' if GRAVITY_FF else '끔(--no-gravity-ff)'} · 처짐 최대 {max(sags):.2f} mm · 평균 {sum(sags)/len(sags):.2f} mm")
 print("움직이는 동안 모니터암·모니터와 가장 가까웠던 거리")
 for g_name, v in closest.items():
     print(f"- {g_name}: {v*1000:.1f} mm")
