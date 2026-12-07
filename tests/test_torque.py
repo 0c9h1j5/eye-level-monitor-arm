@@ -1,0 +1,158 @@
+"""D06-4 PR-A 구동 모델 시험: gravcomp 제거, 기구 불변, 토크 값 범위, 구동기 한도, 스프링 효과.
+
+토크 숫자의 범위는 scripts/check_torque.py의 가정 질량(models/monitor_arm_v3.xml의 inertial)에 묶여 있다.
+질량 가정을 바꾸면 이 범위도 같이 고친다.
+"""
+import sys
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import check_torque as ct  # noqa: E402
+
+MODEL = str(ROOT / "models/monitor_arm_v3.xml")
+
+
+@pytest.fixture(scope="module")
+def res():
+    return ct.analyze(MODEL)
+
+
+def test_no_gravcomp_anywhere(res):
+    assert res["gravcomp"] == 0.0
+
+
+def test_kinematics_unchanged():
+    """질량·구동만 바꿨다: 목표 4곳에서 화면 가운데 좌표가 v3 원래 값(D06-3, check_reach)과 같다."""
+    m, d = ct.load(MODEL)
+    P = ct.poses()
+    sid = m.site("monitor_screen_center").id
+    expect = {"sit": (0.0, 0.15, 1.2), "lean": (0.0, 0.19469, 1.13),
+              "recline": (0.0, -0.03782, 1.13516), "stand": (0.0, 0.15, 1.56)}
+    for k, e in expect.items():
+        d.qpos[:6] = P[k]
+        mujoco.mj_forward(m, d)
+        assert np.allclose(d.site_xpos[sid], e, atol=2e-5), k
+
+
+def test_static_torque_ranges(res):
+    s = res["static_max"][6.0]
+    assert s[0] < 0.5 and s[5] < 0.5            # J1·J6는 축이 수직·화면 법선이라 정적 토크 거의 0
+    assert 2 < s[1] < 6                         # J2(조절형 스프링 반영)
+    assert 1.5 < s[2] < 5                       # J3(조절형 스프링 반영, 스프링 없으면 약 38)
+    assert 5 < s[3] < 8 and 3 < s[4] < 6        # J4·J5는 스프링 없음
+    assert res["static_max"][2.0][3] < res["static_max"][5.0][3] < s[3]   # 질량이 늘면 토크가 는다
+
+
+def test_spring_reduces_j2():
+    m, d = ct.load(MODEL)
+    P = ct.poses()
+    ct.set_payload(m, 6.0)
+    with_spring = abs(ct.needed_torque(m, d, P["sit"])[1])
+    m.jnt_stiffness[:] = 0
+    without = abs(ct.needed_torque(m, d, P["sit"])[1])
+    assert without > 35 and with_spring < 0.5 * without
+
+
+def test_spring_residual_sign_flips_with_payload():
+    """고정 springref(4 kg 기준)이면 2 kg는 스프링이 과보상(+), 6 kg는 모자람(−). 조절형은 이 잔여를 줄인다."""
+    fixed = ct.analyze(MODEL, adjustable=False)
+    adj = ct.analyze(MODEL, adjustable=True)
+    for j in (1, 2):
+        low = [fixed["static"][2.0][k][j] for k in ct.TARGETS]
+        high = [fixed["static"][6.0][k][j] for k in ct.TARGETS]
+        assert min(low) > 0 > max(high)
+        assert adj["static_max"][6.0][j] < np.max(np.abs(high))
+    assert adj["design"][1] < fixed["design"][1] and adj["design"][2] < fixed["design"][2]
+
+
+def test_margin_is_1_35_owner():
+    assert ct.MARGIN == 1.35
+
+
+def test_actuator_limits_cover_design_torque(res):
+    assert np.all(res["forcerange"] >= res["design"] - 1e-9)
+
+
+def test_hold_pose_not_saturated():
+    """실제 중력에서 6 kg로 sit 자세를 0.5 s 잡을 때 어느 구동기도 한도에 닿지 않는다."""
+    m, d = ct.load(MODEL)
+    P = ct.poses()
+    ct.set_payload(m, 6.0)
+    d.qpos[:6] = P["sit"]
+    d.ctrl[:6] = P["sit"]
+    for _ in range(250):
+        mujoco.mj_step(m, d)
+    assert np.all(np.abs(d.actuator_force[:6]) < 0.99 * m.actuator_forcerange[:6, 1])
+
+
+def test_available_torque_rules():
+    assert ct.available(("x", 1.85, 20, 0.94, 30.0, "")) == pytest.approx(30.0)    # 감속기 허용치가 먼저
+    assert ct.available(("x", 0.44, 20, 0.94, 12.0, "")) == pytest.approx(8.272)
+    assert ct.available(("x", None, 14, None, None, "")) is None                   # 확인 필요
+    assert ct.available(("x", 0.44, 26.85, None, 3.0, "")) == 3.0                  # 상한만 아는 경우
+
+
+def test_drive_rule_is_70_percent():
+    assert ct.RULE == 0.7
+    # EG23-G20 가용 30 N·m → 70% = 21 N·m
+    av = ct.available(ct.NEMA23_EG23)
+    assert 0.7 * av == pytest.approx(21.0)
+
+
+def test_nema23_eg23_passes_j1_to_j5(res):
+    av = ct.available(ct.NEMA23_EG23)
+    for j in range(5):
+        assert res["design"][j] <= ct.RULE * av, ct.JOINTS[j]
+    # J3은 여유 1.35에서 한도 21.0의 99.6%(경계). 1.4이면 103%로 넘는다.
+    assert 0.98 < res["design"][2] / (ct.RULE * av) <= 1.0
+    assert res["design"][2] / ct.MARGIN * 1.4 > ct.RULE * av
+
+
+def test_j3_without_spring_far_exceeds_eg23():
+    m, _ = ct.load(MODEL)
+    s3 = ct.spring_study(MODEL, 2)
+    need = (s3["nospring"][6.0] + 12.5) * ct.MARGIN
+    assert need > 2 * ct.RULE * ct.available(ct.NEMA23_EG23)
+
+
+def test_j6_candidates():
+    names = {c[0]: c for c in ct.DRIVES["J6"]}
+    assert not any("STS3215" in n for n in names)
+    r = ct.analyze(MODEL)
+    need = r["design"][5]
+    assert need <= ct.RULE * ct.available(ct.NEMA17_EG17)       # EG17-G20는 70% 규칙 통과
+    assert need > ct.RULE * ct.available(ct.NEMA17_PG14)        # 소형 유성 PG14는 탈락(최대 허용 3 N·m)
+
+
+def test_power_estimate_within_psu(res):
+    copper, mech = ct.power_estimate(res)
+    assert copper + mech < ct.PSU_W
+    assert (copper + mech) / ct.PSU_W > 0.5                    # 여유가 과장되지 않았는지(최악 가정)
+
+
+def test_spring_study_j3_and_adjustable_preload():
+    s2 = ct.spring_study(MODEL, 1)
+    s3 = ct.spring_study(MODEL, 2)
+    for s in (s2, s3):
+        assert s["k"] > 0
+        for kg in ct.PAYLOADS:
+            fixed = max(abs(v) for v in s["fixed"][kg])
+            assert s["matched"][kg] <= fixed + 1e-9            # springref를 조절하면 잔여가 줄어든다
+            assert fixed < s["nospring"][kg]                   # 스프링이 없는 것보다 낫다
+    # 모델에 달린 J2·J3 스프링 값은 --fit과 같아야 한다(링크 질량을 바꾸면 XML을 다시 맞춘다)
+    m, _ = ct.load(MODEL)
+    for name, s in (("j2_shoulder_pitch", s2), ("j3_elbow_pitch", s3)):
+        j = m.joint(name).id
+        assert m.jnt_stiffness[j] == pytest.approx(s["k"], abs=0.05), name
+        assert m.qpos_spring[m.jnt_qposadr[j]] == pytest.approx(s["qref"], abs=0.005), name
+
+
+def test_backlash_tip_error_budget():
+    lev = ct.lever_mm(MODEL)
+    tip = [20 / 60 * np.pi / 180 * lev[j] for j in range(5)]    # J1~J5, EG23-G20 20 arcmin
+    assert sum(tip) < ct.R02_MM                                # 최악으로 더해도 R-02 15 mm 안
