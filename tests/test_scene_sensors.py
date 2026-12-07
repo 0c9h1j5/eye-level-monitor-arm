@@ -35,8 +35,13 @@ def test_clamp_mark_matches_arm_base(model):
     assert m.site("clamp_site").pos[0] == pytest.approx(m.body("arm_base").pos[0])
 
 
+# head_forward는 blender/scene_v3_poses.json의 J1 -1.42 rad 거울 해 대신 J1 +1.72 rad 해를 쓴다(J2 정적 토크가 한도 안). json은 PR-C에서 export_blender.py로 다시 만든다.
+HEAD_FORWARD_Q = [1.72088, 0.22777, 1.72385, -1.51465, 0.13925, -1.95554]
+
+
 def test_keyframes_are_v3_solutions(model):
     poses = {p["name"]: p["q_rad"] for p in json.load(open(ROOT / "blender/scene_v3_poses.json"))["poses"]}
+    poses["head_forward"] = HEAD_FORWARD_Q
     for k in KEYS:
         i = model.key(k).id
         assert np.allclose(model.key_qpos[i][:6], poses[k], atol=1e-4), k
@@ -49,8 +54,8 @@ def test_keyframes_are_v3_solutions(model):
         assert lo < dist < hi, (k, dist)
 
 
-@pytest.mark.parametrize("key", ["sit", "lean", "recline", "stand"])
-def test_target_pose_holds_without_gravcomp(model, key):
+@pytest.mark.parametrize("key", KEYS)
+def test_pose_holds_without_gravcomp(model, key):
     """gravcomp가 없어도 ctrl의 중력 피드포워드로 1 s 동안 화면이 2 mm 넘게 움직이지 않고 구동기가 한도에 닿지 않는다."""
     m, d = model, mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(m, d, m.key(key).id)
@@ -65,13 +70,32 @@ def test_target_pose_holds_without_gravcomp(model, key):
     assert force < 0.99, force
 
 
-def test_head_forward_mirrored_solution_exceeds_j2_limit_known(model):
-    """알려진 한계(보고 항목): head_forward의 J1 -1.42 rad(거울) 해는 스프링이 반대로 걸려 J2 정적 토크가 한도를 넘는다."""
+@pytest.mark.parametrize("key", KEYS)
+@pytest.mark.parametrize("kg", [5.0])
+def test_static_torque_within_actuator_limit_all_keys(model, key, kg):
+    """장면 모니터 5 kg에서 5개 keyframe 모두 정적 토크가 구동기 한도 안(head_forward 거울 해는 J2가 한도의 6배라 바꿨다). 6 kg는 스프링 springref를 다시 맞추는 조절형이 전제라 여기선 보지 않는다(check_torque.py)."""
     m, d = model, mujoco.MjData(model)
-    mujoco.mj_resetDataKeyframe(m, d, m.key("head_forward").id)
-    mujoco.mj_forward(m, d)
-    tau = np.abs((d.qfrc_bias - d.qfrc_passive)[:6])
-    assert tau[1] > m.actuator_forcerange[1, 1]
+    mass0 = m.body_mass[m.body("monitor").id]
+    try:
+        m.body_mass[m.body("monitor").id] = kg
+        mujoco.mj_resetDataKeyframe(m, d, m.key(key).id)
+        mujoco.mj_forward(m, d)
+        ratio = np.abs((d.qfrc_bias - d.qfrc_passive)[:6]) / m.actuator_forcerange[:6, 1]
+    finally:
+        m.body_mass[m.body("monitor").id] = mass0
+    assert np.all(ratio < 1.0), (key, kg, np.round(ratio, 2))
+
+
+def test_head_forward_keeps_clearances_and_distance():
+    import check_reach as cr
+    R = cr.Reach(str(ROOT / "models/monitor_arm_v3.xml"))
+    eye = R.set_person("head_forward")
+    c = R.clearances(np.array(HEAD_FORWARD_Q))
+    assert not R.violation(c), c
+    d = R.d
+    d.qpos[:6] = HEAD_FORWARD_Q
+    mujoco.mj_forward(R.m, d)
+    assert np.linalg.norm(d.site_xpos[R.site] - eye) == pytest.approx(0.5859, abs=0.001)
 
 
 def test_sensors_exist_with_noise(model):
