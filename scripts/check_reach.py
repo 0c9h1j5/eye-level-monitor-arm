@@ -22,6 +22,7 @@ head_forward(고개 내밀기)는 실제로는 화면을 옮기지 않는 R-06 �
   --selftest  목표를 눈 + 1.5 m × 기준 방향으로 일부러 멀리 두어 '모자람'이 나오는지 확인한다.
 """
 import sys
+import re
 import tempfile
 from pathlib import Path
 
@@ -44,9 +45,10 @@ ITEMS = ["item_mug_geom", "item_laptop_geom", "item_speaker_geom", "item_keyboar
 def load_scene(model_path):
     """scenes/desk.xml의 팔 include를 model_path로 바꾼 장면을 읽는다."""
     text = (ROOT / "scenes/desk.xml").read_text(encoding="utf8")
-    old = '<include file="arm/monitor_arm.xml"/>'
-    assert old in text, "desk.xml에서 팔 include를 찾지 못함"
-    text = text.replace(old, f'<include file="{Path(model_path).resolve()}"/>')
+    # 팔 include 한 줄(arm/monitor_arm.xml 또는 ../models/monitor_arm_v3.xml)을 model_path로 바꾼다
+    pat = re.compile(r'<include file="[^"]*monitor_arm[^"]*\.xml"/>')
+    assert len(pat.findall(text)) == 1, "desk.xml에서 팔 include를 찾지 못함"
+    text = pat.sub(lambda _: f'<include file="{Path(model_path).resolve()}"/>', text)
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "scene_for_reach.xml"
         f.write_text(text, encoding="utf8")
