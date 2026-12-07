@@ -1,0 +1,65 @@
+"""모듈 사이에 주고받는 값의 형식(D06-6). 단위는 m·rad·s, 오차는 mm."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass
+class PersonState:
+    """D06 인터페이스 ①②."""
+
+    face_visible: bool
+    last_seen_s: float
+    eye: tuple[float, float, float]
+    gaze: tuple[float, float, float]
+    shoulder_l: tuple[float, float, float]
+    shoulder_r: tuple[float, float, float]
+    palm_new: bool
+    button_pressed: bool
+    confirm: bool  # S8에서 사람이 원인을 확인한 입력(시뮬 입력값)
+    item_removed: bool  # S4에서 물건을 치운 입력(시뮬 입력값)
+
+
+@dataclass
+class PostureEvents:
+    posture_changed: bool
+    head_forward: bool
+    absent: bool
+    shoulder_forward: bool  # 어깨가 기준보다 앞으로 80 mm 넘게(R-13)
+
+
+@dataclass
+class Clearances:
+    item_m: float
+    wall_m: float
+    person_m: float
+
+
+@dataclass
+class MovePlan:
+    result: str  # "ok" | "no_solution" | "torque" | "blocked" | "limited"
+    q_goal: tuple[float, ...] | None
+    blocked_item: str | None = None
+
+
+@dataclass
+class Observation:
+    """Fsm.step 입력. 시간 판단에 쓰는 t는 시뮬 시각 s."""
+
+    t: float
+    person: PersonState
+    events: PostureEvents
+    registered: bool
+    button: bool
+    encoder_fault: bool
+    gap_violation: bool
+    gap_recovered: bool
+    plan: MovePlan | None
+    aligned: bool  # R-01·02·14 안으로 들어와 1 s 유지
+
+
+@dataclass
+class Command:
+    state: str  # "S0" | "S1" | "S2" | "S3" | "S4" | "S7" | "S8" | "S9"
+    action: str  # "none" | "plan" | "move" | "hold"
+    message: str | None = None
