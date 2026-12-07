@@ -68,7 +68,7 @@ flowchart LR
 
 ## D08 안전 개념
 
-안전 개념과 위험성 평가는 [D08_risk.md](D08_risk.md)로 옮겼다. 상태·전이의 8일차 초안은 [D06-5_behavior.md](D06-5_behavior.md)이고, 위의 상태 기계 표는 팀이 초안을 확정하기 전의 4일차 판이다.
+안전 개념과 위험성 평가는 [D08_risk.md](D08_risk.md)로 옮겼다. 상태·전이의 8일차 설계는 [D06-5_behavior.md](D06-5_behavior.md)이고, D06-5는 2026-12-07 확정했고, 위의 상태 기계 표(4일차 판)와 다르면 D06-5를 따른다. 모듈 나눔은 [D06-6_software.md](D06-6_software.md)에 있다.
 
 ## 바뀐 기록
 

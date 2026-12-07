@@ -1,0 +1,71 @@
+# D06-6 소프트웨어 구조 — 눈높이 자동 모니터암
+
+D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.0
+
+9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.4 · D06 v0.5 · D06-5 v1.0. `src/`의 틀은 이 표대로 만들었고 본문은 모두 `raise NotImplementedError`다(`judge.py`는 이미 구현).
+
+## 흐름
+
+```mermaid
+flowchart LR
+  MJ["MuJoCo<br/>mj_step"] --> P["perception"]
+  P --> PO["posture"]
+  P --> F["fsm"]
+  PO --> F
+  MJ --> S["safety · 매 걸음"]
+  S --> F
+  I["install"] --> F
+  F --> MO["motion"]
+  MO --> T["target"]
+  MO --> IK["ik"]
+  MO --> S
+  MO --> I
+  MO -->|data.ctrl| MJ
+  S -->|유지 명령| MJ
+  F --> L["logger"]
+  L --> J["judge"]
+```
+
+한 걸음의 순서(D06): 안전 감시 → 정지 우선 적용 → 상태 기계 → 제어 → `mj_step`. 주기는 2 ms, 인식·자세 판단은 50걸음마다(10 Hz)다. 이 순서를 돌리는 `run.py`는 11일차에 만든다.
+
+## 모듈 표
+
+| 모듈 | 파일 · 함수 | 입력 → 출력 | 단위 | 근거 |
+|---|---|---|---|---|
+| 인식 | `perception.py` · `read_person(model, data, inputs)` | 장면, 시험 입력(손바닥·버튼) → 사람 상태 | m, s | D06 인터페이스 ①② |
+| 자세 판단 | `posture.py` · `PostureMonitor.__init__(reference)` | 기준 어깨·눈 → 객체 | m | D03 ②③ |
+| 자세 판단 | `posture.py` · `PostureMonitor.update(person, t)` | 사람 상태, 시각 → 자세 변화·고개 내밂·자리 비움 | m, s | R-04, R-06, D06-5 |
+| 자세 판단 | `posture.py` · `PostureMonitor.set_reference(person)` | 도착한 때의 사람 상태 → 기준 자세 교체, 억제 해제 | m | D06-5 TR-14 |
+| 자세 판단 | `posture.py` · `PostureMonitor.suppress(person)` | 무응답·시간 초과 때의 어깨 → 30 mm 안에서는 다시 묻지 않음 | m | D06-5(같은 자세) |
+| 목표 | `target.py` · `screen_target(eye, gaze, distance)` | 눈 위치, 시선 방향, 눈–화면 거리 → (화면 가운데 위치, 회전행렬 3×3) | m | R-01, R-02, R-14, D03 ② |
+| 역기구학 | `ik.py` · `solve(model, data, position, rotation, q0)` | 화면 목표, 시작 관절각 → 관절각 6개 또는 해 없음 | m → rad | D06-3 |
+| 이동 | `motion.py` · `plan_move(model, data, q_from, eye, gaze)` | 현재 관절각, 눈, 시선 → 목표 관절각과 결과(ok·해 없음·토크 초과·길 막힘·거리 줄임) | m, rad | D06-5 TR-15·16·19, R-08~R-10, R-13 |
+| 이동 | `motion.py` · `joint_command(model, data, q_from, q_goal, t)` | 이동 시작·목표, 경과 시간 → data.ctrl(4.0 s minimum jerk + 중력 보상 + 남은 오차 적분) | rad, s | R-03, D08-D09 기획안 5절 |
+| 이동 | `motion.py` · `alignment_error(model, data, eye, gaze)` | 장면 상태 → (눈–화면 거리 m, 기준선 오차 mm, 화면 면 오차 deg) | m, mm, deg | R-01, R-02, R-14 |
+| 설치 | `install.py` · `register_payload(model, mass_kg)` | 모니터 무게(시뮬 입력값) → J2·J3 springref 적용 | kg → rad | D06-4, D06-5 TR-01 |
+| 설치 | `install.py` · `torque_within_limit(model, data, q)` | 관절각 → 정적 토크가 6축 모두 한도 안인가 | rad, N·m | D08 H-01 |
+| 안전 | `safety.py` · `clearances(model, data)` | 장면 상태 → 물건·책상, 뒷벽, 사람 최단 거리 | m | R-08~R-10, D08 |
+| 안전 | `safety.py` · `path_clearances(model, data, q_from, q_to)` | 길의 시작·끝 관절각 → 길 전체 최소 간격 | rad → m | D06-5 경로 표 |
+| 안전 | `safety.py` · `gap_violation(clearance)` | 간격 → 뒷벽 30 mm 미만 또는 사람 50 mm 미만 | m | R-09, R-10 |
+| 안전 | `safety.py` · `encoder_fault(q_command, q_encoder, limit_rad)` | 명령 관절각, 엔코더 값, 임계(확인 필요) → 고장 | rad | D08 H-05 |
+| 안전 | `safety.py` · `hold_command(model, data)` | 지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음) | rad | R-11 |
+| 상태 기계 | `fsm.py` · `Fsm.__init__()` | — → S0 설치·등록 상태 | — | D06-5 상태 |
+| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지 | s | D06-5 전이표 TR-01~35, 우선순위 |
+| 기록 | `logger.py` · `log_event(path, t, event)` | 시각, 이벤트 → JSON 한 줄 | s | D06-5(상태가 바뀔 때) |
+| 기록 | `logger.py` · `write_result(path, row)` | 시험 값 → logs/results.csv 한 줄 | m, mm, s | R-07, D06 ⑧ |
+| 판정(있음) | `judge.py` · `judge_episode(eye_screen_m, height_err_mm, settle_s, collisions, safety_stop, clearance_violation)` | 시험 값 → success·fail·safety_stop | m, mm, s | D03 ⑤ |
+
+주고받는 형식(`PersonState`, `PostureEvents`, `Clearances`, `MovePlan`, `Observation`, `Command`)은 `src/interfaces.py`의 dataclass다. D06 인터페이스 표(v0.5)의 ①②에 없는 시선 방향(`gaze`), 사람 확인(`confirm`), 물건 치움(`item_removed`) 값을 더했다(R-02·R-14 목표 계산, D06-5 TR-23·31에 필요). D06 표에 옮기는 것은 개발 기준 변경 절차를 따른다.
+
+## 누가 만드나
+
+이름·입력·출력은 이 표(9일차), 시험은 구현 전에 사람이 확정, 함수 내용은 에이전트(10일차), 검토는 최현준.
+
+## 규칙
+
+- 모듈끼리는 이 표와 `interfaces.py`의 값만 주고받는다.
+- 단위는 m·rad·s·kg·N·m. 오차 값만 mm·deg(D03). 함수 이름에 단위를 붙이지 않고 docstring에 쓴다.
+- 장면 파일은 `scenes/desk.xml` 하나다.
+- 정지(S4·S7·S8·S9)는 `ctrl = 0`이 아니라 `safety.hold_command`다.
+- 에이전트는 시험 파일을 고치지 않는다.
+- 확인 필요: 엔코더 오차 임계값(`limit_rad`)·지속 시간, lean 뒷벽 계획 여유. 값이 정해지기 전에는 임시값임을 코드에 적는다.
