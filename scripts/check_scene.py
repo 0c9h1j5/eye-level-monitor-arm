@@ -15,7 +15,7 @@ m = mujoco.MjModel.from_xml_path(path)                      # 1 장면 읽기(�
 
 ITEMS = {"item_mug": 0.35, "item_laptop": 1.40, "item_speaker": 0.80, "item_keyboard": 0.60}
 PEOPLE = {"person_user"}
-CAMS = {"cam_webcam"}
+CAMS = {"cam_base"}
 SITES = {"user_eye", "user_shoulder_l", "user_shoulder_r", "monitor_screen_center"}
 KEYS = ["sit", "lean", "recline", "stand", "head_forward"]
 
