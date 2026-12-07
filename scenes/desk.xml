@@ -118,7 +118,7 @@
   </worldbody>
 
   <!-- keyframe 5개: 0 sit 1 lean 2 recline 3 stand 4 head_forward.
-       qpos = 모니터암 관절 6개(j1~j6, blender/scene_v3_poses.json의 q_rad. lean·head_forward는 간격을 지키는 최대 거리 해) + 물건 freejoint 4개(위치 3 + 쿼터니언 4, 순서 mug·laptop·speaker·keyboard)
+       qpos = 모니터암 관절 6개(j1~j6, blender/scene_v3_poses.json의 q_rad. lean·head_forward는 간격을 지키는 최대 거리 해. head_forward는 scene_v3_poses.json의 J1 -1.42 rad 거울 해가 J2 정적 토크 한도를 6배 넘어, 같은 목표·간격의 다른 IK 해(J1 +1.72)로 바꿨다) + 물건 freejoint 4개(위치 3 + 쿼터니언 4, 순서 mug·laptop·speaker·keyboard)
        ctrl = 모니터암 관절각 + 중력 피드포워드(토크/kp). v3 모델은 gravcomp가 없고 구동기가 position이라, 모니터 5 kg 정적 토크를 ctrl에 미리 더해 정지 처짐을 0으로 만든다(8일차 제어 전의 임시값. 다시 계산: 이 줄의 규칙)
        mpos·mquat 순서 = chair, chair_back, person_user, person_user_head, person_user_thigh, person_user_shin -->
   <keyframe>
@@ -134,7 +134,7 @@
     <key name="stand" qpos="1.5991 0.3661 0.4983 -1.5891 0.0215 -0.8642 0.2 0.1 0.78 1 0 0 0 -0.45 0.03 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.5991 0.3606 0.4921 -1.6109 0.0032 -0.8642"
          mpos="0 -0.6 0 0 -1.19 0.485 0 -0.5 0.88 0 -0.535 1.36 0 -0.5 0.88 0 -0.5 0.52"
          mquat="1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 0.70711 -0.70711 0 0 1 0 0 0"/>
-    <key name="head_forward" qpos="-1.4205 -0.2278 -1.7238 1.6270 0.1395 -1.9556 0.2 0.1 0.78 1 0 0 0 -0.45 0.03 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="-1.4205 -0.1950 -1.6713 1.5982 0.1501 -1.9556"
+    <key name="head_forward" qpos="1.7209 0.2278 1.7239 -1.5147 0.1393 -1.9555 0.2 0.1 0.78 1 0 0 0 -0.45 0.03 0.73 1 0 0 0 0.55 0.2 0.795 1 0 0 0 0 -0.15 0.735 1 0 0 0" ctrl="1.7209 0.2184 1.7156 -1.5435 0.1498 -1.9555"
          mpos="0 0 0 0 -0.59 0.485 0 -0.5 0.52 0 -0.52387 1.01881 0 -0.5 0.52 0 -0.1 0.52"
          mquat="1 0 0 0 1 0 0 0 1 0 0 0 0.99144 -0.13053 0 0 1 0 0 0 1 0 0 0"/>
   </keyframe>
