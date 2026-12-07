@@ -42,9 +42,10 @@ def test_kinematics_unchanged():
 def test_static_torque_ranges(res):
     s = res["static_max"][6.0]
     assert s[0] < 0.5 and s[5] < 0.5            # J1·J6는 축이 수직·화면 법선이라 정적 토크 거의 0
-    assert 10 < s[1] < 20                       # J2(스프링 반영)
-    assert 33 < s[2] < 39                       # J3(스프링 없음)
-    assert res["static_max"][2.0][2] < res["static_max"][5.0][2] < s[2]   # 질량이 늘면 토크가 는다
+    assert 2 < s[1] < 6                         # J2(조절형 스프링 반영)
+    assert 1.5 < s[2] < 5                       # J3(조절형 스프링 반영, 스프링 없으면 약 38)
+    assert 5 < s[3] < 8 and 3 < s[4] < 6        # J4·J5는 스프링 없음
+    assert res["static_max"][2.0][3] < res["static_max"][5.0][3] < s[3]   # 질량이 늘면 토크가 는다
 
 
 def test_spring_reduces_j2():
@@ -57,10 +58,20 @@ def test_spring_reduces_j2():
     assert without > 35 and with_spring < 0.5 * without
 
 
-def test_spring_residual_sign_flips_with_payload(res):
-    low = [res["static"][2.0][k][1] for k in ct.TARGETS]
-    high = [res["static"][6.0][k][1] for k in ct.TARGETS]
-    assert min(low) > 0 > max(high)             # 2 kg는 스프링이 과보상(+), 6 kg는 모자람(−)
+def test_spring_residual_sign_flips_with_payload():
+    """고정 springref(4 kg 기준)이면 2 kg는 스프링이 과보상(+), 6 kg는 모자람(−). 조절형은 이 잔여를 줄인다."""
+    fixed = ct.analyze(MODEL, adjustable=False)
+    adj = ct.analyze(MODEL, adjustable=True)
+    for j in (1, 2):
+        low = [fixed["static"][2.0][k][j] for k in ct.TARGETS]
+        high = [fixed["static"][6.0][k][j] for k in ct.TARGETS]
+        assert min(low) > 0 > max(high)
+        assert adj["static_max"][6.0][j] < np.max(np.abs(high))
+    assert adj["design"][1] < fixed["design"][1] and adj["design"][2] < fixed["design"][2]
+
+
+def test_margin_is_1_4_owner_b():
+    assert ct.MARGIN == 1.4
 
 
 def test_actuator_limits_cover_design_torque(res):
@@ -88,19 +99,39 @@ def test_available_torque_rules():
 
 def test_drive_rule_is_70_percent():
     assert ct.RULE == 0.7
-    # EG23-G20 가용 30 N·m → 70% = 21 N·m: J1 13.2·J4 9.2·J5 7.6(설계 토크)는 통과, J3 약 71은 탈락
+    # EG23-G20 가용 30 N·m → 70% = 21 N·m
     av = ct.available(ct.NEMA23_EG23)
     assert 0.7 * av == pytest.approx(21.0)
 
 
-def test_nema23_eg23_passes_j1_j4_j5(res):
+def test_nema23_eg23_passes_j1_to_j5_except_j3_margin(res):
     av = ct.available(ct.NEMA23_EG23)
-    for j in (0, 3, 4):
+    for j in (0, 1, 3, 4):
         assert res["design"][j] <= ct.RULE * av, ct.JOINTS[j]
+    # J3은 조절형 스프링으로도 70% 한도에 3% 못 미친다(보고 사항). 한도의 95~110% 안에 있음을 고정해 둔다.
+    assert 0.95 < res["design"][2] / (ct.RULE * av) < 1.10
 
 
-def test_j3_without_spring_exceeds_eg23(res):
-    assert res["design"][2] > ct.RULE * ct.available(ct.NEMA23_EG23)
+def test_j3_without_spring_far_exceeds_eg23():
+    m, _ = ct.load(MODEL)
+    s3 = ct.spring_study(MODEL, 2)
+    need = (s3["nospring"][6.0] + 12.5) * ct.MARGIN
+    assert need > 2 * ct.RULE * ct.available(ct.NEMA23_EG23)
+
+
+def test_j6_candidates():
+    names = {c[0]: c for c in ct.DRIVES["J6"]}
+    assert not any("STS3215" in n for n in names)
+    r = ct.analyze(MODEL)
+    need = r["design"][5]
+    assert need <= ct.RULE * ct.available(ct.NEMA17_EG17)       # EG17-G20는 70% 규칙 통과
+    assert need > ct.RULE * ct.available(ct.NEMA17_PG14)        # 소형 유성 PG14는 탈락(최대 허용 3 N·m)
+
+
+def test_power_estimate_within_psu(res):
+    copper, mech = ct.power_estimate(res)
+    assert copper + mech < ct.PSU_W
+    assert (copper + mech) / ct.PSU_W > 0.5                    # 여유가 과장되지 않았는지(최악 가정)
 
 
 def test_spring_study_j3_and_adjustable_preload():
@@ -112,11 +143,12 @@ def test_spring_study_j3_and_adjustable_preload():
             fixed = max(abs(v) for v in s["fixed"][kg])
             assert s["matched"][kg] <= fixed + 1e-9            # springref를 조절하면 잔여가 줄어든다
             assert fixed < s["nospring"][kg]                   # 스프링이 없는 것보다 낫다
-    # 모델에 달린 J2 스프링 값은 --fit과 같아야 한다(링크 질량을 바꾸면 XML을 다시 맞춘다)
+    # 모델에 달린 J2·J3 스프링 값은 --fit과 같아야 한다(링크 질량을 바꾸면 XML을 다시 맞춘다)
     m, _ = ct.load(MODEL)
-    j2 = m.joint("j2_shoulder_pitch").id
-    assert m.jnt_stiffness[j2] == pytest.approx(s2["k"], abs=0.05)
-    assert m.qpos_spring[m.jnt_qposadr[j2]] == pytest.approx(s2["qref"], abs=0.005)
+    for name, s in (("j2_shoulder_pitch", s2), ("j3_elbow_pitch", s3)):
+        j = m.joint(name).id
+        assert m.jnt_stiffness[j] == pytest.approx(s["k"], abs=0.05), name
+        assert m.qpos_spring[m.jnt_qposadr[j]] == pytest.approx(s["qref"], abs=0.005), name
 
 
 def test_backlash_tip_error_budget():
