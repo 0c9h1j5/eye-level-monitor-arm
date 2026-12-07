@@ -1,6 +1,6 @@
 # D06-3 기구 설계 — 눈높이 자동 모니터암
 
-D06-3 · 기구 설계서 · 작성 최현준 · 검토 최현준 · 상태 작성 · v0.5 · 2026-12-07
+D06-3 · 기구 설계서 · 작성 최현준 · 검토 최현준 · 상태 작성 · v0.6 · 2026-12-07
 
 ## 자유도와 관절
 
@@ -33,6 +33,40 @@ F-05(목표 위치 정하기)는 판단 기능이라 관절이 없다. 목표 �
 <tr><td>피벗 → 화면 가운데 높이 차</td><td>아래 6.85 mm</td><td>아래 6.85 mm</td><td>아래 6.85 mm</td><td>V3 원본 값(<code>scenes/monitor.xml</code>의 모니터 몸체 위치 z -0.00685 m). 바꾸지 않음</td></tr>
 <tr><td>모니터</td><td colspan="3">615 × 55 × 365 mm, 5.0 kg</td><td>—</td></tr>
 <tr><td>관절 범위</td><td>±150° 이내</td><td>±150° 이내</td><td>±150° 이내</td><td>처음 모델은 J3 ±155°, J4 ±210°, J5 ±210°, J6 ±180°였다. 실물 서보에 맞춰 줄임(위 관절 표)</td></tr>
+</table>
+
+## DH 파라미터와 정기구학
+
+기준 모델 `models/monitor_arm_v3.xml`의 **표준 DH**다: `T(i−1→i) = Rz(θ)·Tz(d)·Tx(a)·Rx(α)`. q는 MuJoCo 관절각이고 도는 방향도 같다. 수정 DH(Craig) 표는 두지 않는다. 쓰는 코드가 없고, 표가 둘이면 섞어 쓰기 쉽다.
+
+**0° 자세**(q 6개가 모두 0): 윗팔·앞팔이 위(+z)로 곧게 서고, 화면은 수직으로 사용자 쪽(−y)을 본다. 관절 축은 J1 +z, J2 +x, J3 +x, J4 +z, J5 +x, J6 +y다. tip은 월드 (−0.450, 0.139, 1.72315) m, tip site 축은 월드 축과 같다.
+
+<table>
+<tr><th width="90" align="left">i</th><th width="140" align="left">θ (q + 보정)</th><th width="90" align="left">d (mm)</th><th width="90" align="left">a (mm)</th><th width="80" align="left">α</th><th width="110" align="left">q 범위</th></tr>
+<tr><td nowrap>1 (J1)</td><td>q1 + 90°</td><td>180</td><td>0</td><td>+90°</td><td>±150°</td></tr>
+<tr><td nowrap>2 (J2)</td><td>q2 + 90°</td><td>0</td><td>450</td><td>0°</td><td>±110°</td></tr>
+<tr><td nowrap>3 (J3)</td><td>q3 + 90°</td><td>0</td><td>0</td><td>+90°</td><td>±150°</td></tr>
+<tr><td nowrap>4 (J4)</td><td>q4</td><td>300</td><td>0</td><td>−90°</td><td>±150°</td></tr>
+<tr><td nowrap>5 (J5)</td><td>q5 − 90°</td><td>0</td><td>80</td><td>+90°</td><td>±150°</td></tr>
+<tr><td nowrap>6 (J6)</td><td>q6 + 180°</td><td>−131</td><td>6.85</td><td>0°</td><td>±150°</td></tr>
+</table>
+
+- **{0}** = `arm_base`: 원점 월드 (−0.45, 0.27, 0.72) m, 축 방향은 월드와 같다.
+- **d1 180** = J1 높이 105 + J2까지 75 mm. **a5 80**은 J5 → J6 피벗의 앞팔 축 방향 거리다.
+- **d6 −131** = 피벗의 화면 쪽 56 + 피벗 → tip 75 mm. z5는 J6 축(+y, 벽 쪽)이라 화면 쪽이 음수다.
+- **a6 6.85**: tip은 J6 축에서 6.85 mm 아래에 있다(위 치수 표). 이 값을 빼면 위치가 6.85 mm 어긋난다.
+- **{6}** 원점은 `tip` site(= `monitor_screen_center`와 같은 점)다. 방향은 `R_tip = R_06 · TOOL_R`, `TOOL_R = [[0, 0, −1], [−1, 0, 0], [0, 1, 0]]`(tip site x = −y6, y = z6, z = −x6).
+
+검증: `uv run python scripts/check_fk_dh.py`, 시험 `tests/test_fk_dh.py`. 허용 오차는 위치 1e−9 m, 방향 1e−9 rad다. `scenes/desk.xml`의 keyframe 5자세와 관절 범위 안 무작위 각도 500개에서 DH FK와 MuJoCo `tip` site를 비교했고 모두 통과했다.
+
+<table>
+<tr><th width="160" align="left">자세</th><th width="160" align="left">위치 오차 (m)</th><th width="170" align="left">방향 오차 (rad)</th></tr>
+<tr><td nowrap>sit</td><td>2.4e−16</td><td>3.3e−16</td></tr>
+<tr><td nowrap>lean</td><td>1.1e−16</td><td>5.4e−16</td></tr>
+<tr><td nowrap>recline</td><td>3.4e−16</td><td>8.5e−16</td></tr>
+<tr><td nowrap>stand</td><td>2.5e−16</td><td>5.2e−16</td></tr>
+<tr><td nowrap>head_forward</td><td>2.5e−16</td><td>7.1e−16</td></tr>
+<tr><td nowrap>무작위 500 (최대)</td><td>9.3e−16</td><td>1.2e−15</td></tr>
 </table>
 
 ## 닿아야 할 곳
@@ -140,3 +174,4 @@ v2에서 손목 → J6 피벗 위치(뒤, 앞팔 축 방향)만 바꾼 후보를
 - v0.3: 화면 목표를 수평 눈높이에서 시선 방향(`person_user_head` +y 축, `눈 + 0.60 m × 시선 방향`, 화면 면 시선 수직) 기준으로 바꾸고 v1·v2·v3 및 v3 후보를 다시 계산했다. v3는 sit·stand에 더해 기대기(recline, 시선 +14.0°, R-08 127.6 mm)까지 3곳이 0.60 m에 닿았고, 숙이기(lean, 시선 -10.0°)는 머그 위 R-08로 최대 0.350 m(이전 0.505 m), 고개 내밀기(참고점, 시선 -15.0°)는 0.461 m(이전 0.586 m)로 갱신했다.
 - v0.4: 목표 기준을 바꿨다. 시선이 위로 향할 때(기대기)만 시선 기준(눈 + 0.60 m × 시선, 화면 면 시선 수직)이고, 수평이거나 아래로 향하는 자세(앉기·서기·숙이기)는 수평 기준(눈 + 0.60 m 수평, 화면 가운데 높이 = 눈 높이)으로 되돌렸다. 숙이기 최대 거리는 0.350 m에서 0.505 m(R-01 통과, 뒷벽 R-09 제한)로 바뀌어 R-13 근거가 달라졌다. head_forward는 목표 표에서 참고점(화면 그대로, 수평 기준 0.586 m)으로 두었다. 지운 문장: "숙이기 최대 0.350 m, 머그 R-08 제한", "참고점 0.461 m". v1·v2·v3·후보 표를 다시 계산했다.
 - v0.5: 7일차 D06-4 결과를 반영했다. 자유도 절의 "실물 서보(STS3215)로 만들 수 있게" 문구를 구동 부품 선정 결과(NEMA23 + EG23-G20, J6 NEMA17 + EG17-G20)로 정정하고, 남은 위험 중 desk.xml 줄과 토크 줄을 닫았다. 지운 문장: "서보를 고른다", "scenes/desk.xml은 아직 V3 원본 팔을 불러온다", "토크는 이 설계서에서 보지 않았다".
+- v0.6: v3의 표준 DH 표와 FK 검증(`scripts/check_fk_dh.py`)을 더했다.
