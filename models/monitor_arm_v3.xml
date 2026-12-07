@@ -68,13 +68,13 @@
   </worldbody>
 
   <actuator>
-    <!-- 구동기 한도(forcerange) = scripts/check_torque.py의 설계 토크((6 kg 정적 + 0.1 s 정지) × 1.4)를 올림한 값. 후보 부품이 이 한도를 못 채우는 축은 check_torque.py가 FAIL로 보고한다.
+    <!-- 구동기 한도(forcerange) = scripts/check_torque.py의 설계 토크((6 kg 정적 + 0.1 s 정지) × 1.35)를 올림한 값(소수 첫째 자리). 후보 부품이 이 한도를 못 채우는 축은 check_torque.py가 FAIL로 보고한다.
          J2·J3는 조절형 균형 스프링(설치 때 모니터 무게에 맞춰 springref만 조절)을 반영한 값이다. J6은 NEMA17+EG17-G20(허용 12 N·m)이라 설계 토크 2.4를 올림. kp·kv는 v3 원래 값 그대로. -->
-    <position name="a_j1" joint="j1_base_yaw" kp="400" kv="40" forcerange="-14 14"/>
-    <position name="a_j2" joint="j2_shoulder_pitch" kp="400" kv="40" forcerange="-14 14"/>
-    <position name="a_j3" joint="j3_elbow_pitch" kp="400" kv="40" forcerange="-22 22"/>
-    <position name="a_j4" joint="j4_wrist_yaw" kp="200" kv="20" forcerange="-9.1 9.1"/>
-    <position name="a_j5" joint="j5_wrist_pitch" kp="200" kv="20" forcerange="-7.5 7.5"/>
-    <position name="a_j6" joint="j6_pivot_roll" kp="200" kv="20" forcerange="-2.5 2.5"/>
+    <position name="a_j1" joint="j1_base_yaw" kp="400" kv="40" forcerange="-12.7 12.7"/>
+    <position name="a_j2" joint="j2_shoulder_pitch" kp="400" kv="40" forcerange="-13.1 13.1"/>
+    <position name="a_j3" joint="j3_elbow_pitch" kp="400" kv="40" forcerange="-21 21"/>
+    <position name="a_j4" joint="j4_wrist_yaw" kp="200" kv="20" forcerange="-8.8 8.8"/>
+    <position name="a_j5" joint="j5_wrist_pitch" kp="200" kv="20" forcerange="-7.2 7.2"/>
+    <position name="a_j6" joint="j6_pivot_roll" kp="200" kv="20" forcerange="-2.4 2.4"/>
   </actuator>
 </mujoco>

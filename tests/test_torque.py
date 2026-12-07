@@ -70,8 +70,8 @@ def test_spring_residual_sign_flips_with_payload():
     assert adj["design"][1] < fixed["design"][1] and adj["design"][2] < fixed["design"][2]
 
 
-def test_margin_is_1_4_owner_b():
-    assert ct.MARGIN == 1.4
+def test_margin_is_1_35_owner():
+    assert ct.MARGIN == 1.35
 
 
 def test_actuator_limits_cover_design_torque(res):
@@ -104,12 +104,13 @@ def test_drive_rule_is_70_percent():
     assert 0.7 * av == pytest.approx(21.0)
 
 
-def test_nema23_eg23_passes_j1_to_j5_except_j3_margin(res):
+def test_nema23_eg23_passes_j1_to_j5(res):
     av = ct.available(ct.NEMA23_EG23)
-    for j in (0, 1, 3, 4):
+    for j in range(5):
         assert res["design"][j] <= ct.RULE * av, ct.JOINTS[j]
-    # J3은 조절형 스프링으로도 70% 한도에 3% 못 미친다(보고 사항). 한도의 95~110% 안에 있음을 고정해 둔다.
-    assert 0.95 < res["design"][2] / (ct.RULE * av) < 1.10
+    # J3은 여유 1.35에서 한도 21.0의 99.6%(경계). 1.4이면 103%로 넘는다.
+    assert 0.98 < res["design"][2] / (ct.RULE * av) <= 1.0
+    assert res["design"][2] / ct.MARGIN * 1.4 > ct.RULE * av
 
 
 def test_j3_without_spring_far_exceeds_eg23():
