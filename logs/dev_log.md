@@ -336,3 +336,21 @@ head_forward: 눈 y -0.39 z 1.19, 어깨 y -0.50 z 1.00
 - 손목: v3(피벗을 앞팔 끝 너머 80 mm)가 ±150° 안에서 sit·stand 0.60 m, lean 0.505 m, recline 0.584 m, head_forward 0.586 m. 후보 표와 v1·v2·v3 출력은 `docs/D06-3_mechanism.md`.
 - 정정: 위 요청 6의 '기대기에서 손목이 뒷벽에' 줄 아래에 정정 주석을 달았고, 요청 6의 결정자 표현과 로컬 경로를 고쳤다. 옛 요청문 본문은 쓴 그대로다.
 
+
+## 요청 8 (7일차 구동·센서·BOM, D06-4 PR-A·B·C)
+
+날짜: 2026-12-04 ~ 2026-12-07
+
+### 요청문
+
+[맥락] 7일차 구동·센서·BOM. 주인이 기획안 `docs/D06-4_drive_sensor_bom_plan.md`를 승인하고 단계마다 결정을 내렸다: 구동 A안(스텝 + 유성 + J2 균형 스프링), 토크 감지 = 출력축 엔코더 오차, J1·J4·J5 NEMA23급, B안(6 kg 유지, J2·J3 조절형 스프링, 안전여유 1.5 → 1.4 → 1.35, J6 NEMA17 + EG17-G20), 부품비 80만 원 이하, head_forward를 J2 토크 한도 안의 다른 IK 해로, 데모에 중력 보상.
+[할 일] PR-A 구동 모델·토크 시험, PR-B 장면 v3 교체·센서, PR-C 문서·Blender 재렌더. 브랜치를 PR-A → PR-B → PR-C 순서로 이어서 땄다(`0c9h1j5/pr-a-drive-torque`, `0c9h1j5/pr-b-scene-sensors`, `0c9h1j5/pr-c-docs-blender`).
+[조건] 확인 못 한 값은 "확인 필요"로 남기고 추측 금지, push·병합·배포·삭제 금지(로컬 커밋만), 주인 결정은 직접 묻지 않고 보고에 적는다.
+
+### 결과
+
+- PR-A: `models/monitor_arm_v3.xml` gravcomp 제거·링크 질량(가정값)·J2·J3 조절형 균형 스프링 등가·구동기 한도(12.7/13.1/21.0/8.8/7.2/2.4 N·m), `scripts/check_torque.py`(70% 규칙·백래시→팔끝 오차·전원 추정), `tests/test_torque.py`. 전 축이 70% 규칙을 통과한다(J3 99.6%, 경계). 부품 합계 77.4만 원(판매처 최저가 조합, 가장 비싼 조합은 86.3만).
+- PR-B: `scenes/desk.xml`이 v3 팔을 불러오고 keyframe을 v3 해로 다시 넣었다. 센서(`cam_base`, `tof_wall`, `tof_item`, 엔코더, 토크 추정), `scripts/check_basecam.py`(5개 자세 모두 눈·어깨 보임, 최소 여유 +17.7°), `tests/test_scene_sensors.py`. head_forward는 J1 +1.72 rad 해(거울 해는 J2 토크가 한도의 6.0배). `demo_motion.py` 처짐 12.25 → 0.23 mm.
+- PR-C: 이 기록과 D07·D06-3·D06-1·D06·README·D06-4 갱신, `blender/scene_v3_poses.json` 재생성, Blender 재렌더와 한 장 요약 `docs/D06-4_summary.html`.
+- 확인 필요로 남긴 것: 구조·스프링 기구·배선·배송·관세 가격, 링크·모터 순중량, 구동기 효율·정지 전류, 카메라 사양(fovy), ToF·토크 추정 잡음 값, 환율(12-03 값), 국내 구매가, 카메라 기둥을 팔이 쓸고 지나가는지.
+- 요청과 다르게 나온 곳: `check_reach.py` 출력이 PR-A 이전과 같은지 확인했고, sit 줄 화면기울기 부호(+0.0° → -0.0°) 한 글자만 다르다.

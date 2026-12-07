@@ -153,7 +153,10 @@ def create_materials():
             emission_color=(0.04, 0.22, 0.68),
             emission_strength=0.08,
         ),
-        "webcam": make_material("mat_webcam_black", (0.008, 0.008, 0.010), roughness=0.20, metallic=0.15),
+        "sensor": make_material("mat_sensor_teal", (0.05, 0.55, 0.60), roughness=0.30, metallic=0.2, emission_color=(0.1, 0.9, 0.95), emission_strength=0.6),
+        "spring": make_material("mat_spring_orange", (0.95, 0.45, 0.05), roughness=0.35, metallic=0.4, emission_color=(1.0, 0.5, 0.1), emission_strength=1.2),
+        "ray_wall": make_material("mat_ray_wall", (0.1, 0.9, 1.0), emission_color=(0.1, 0.9, 1.0), emission_strength=6.0),
+        "ray_item": make_material("mat_ray_item", (1.0, 0.85, 0.1), emission_color=(1.0, 0.85, 0.1), emission_strength=6.0),
         "person": make_material(
             "mat_person_translucent",
             (0.16, 0.36, 0.56),
@@ -194,8 +197,8 @@ def pick_material_key(geom):
         return "monitor_body"
     if name == "monitor_screen":
         return "monitor_screen"
-    if name == "monitor_cam_housing":
-        return "webcam"
+    if name in ("cam_post", "tof_item_bracket"):
+        return "sensor"
     if body in ("arm_base", "j1_link", "j2_link", "j3_link", "j4_wrist", "j5_wrist", "monitor_mount"):
         if "housing" in name or "hub" in name:
             return "arm_joint"
@@ -417,7 +420,16 @@ def setup_cameras(col):
     col.objects.link(cam_persp)
     point_at(cam_persp, (-2.50, -2.00, 2.15), (-0.06, -0.10, 1.06))
 
-    return {"side": cam_side, "persp": cam_persp}
+    # 가까이(앞 왼쪽): 팔 관절·기둥·ToF 받침·스프링 고리가 크게 보이게
+    cam_close_data = bpy.data.cameras.new("cam_close")
+    cam_close_data.lens = 40.0
+    cam_close_data.clip_start = 0.05
+    cam_close_data.clip_end = 50.0
+    cam_close = bpy.data.objects.new("cam_close", cam_close_data)
+    col.objects.link(cam_close)
+    point_at(cam_close, (-1.55, -0.95, 1.55), (-0.20, 0.10, 1.05))
+
+    return {"side": cam_side, "persp": cam_persp, "close": cam_close}
 
 
 def write_png(path, rgb):
@@ -507,6 +519,111 @@ def build_grid_image(poses, img_dir, out_path):
     print(f"그리드 저장: {out_path} ({grid_w}x{grid_h})")
 
 
+def key_transform(obj, transforms):
+    """(frame, pos, quaternion, scale) 목록으로 상수 보간 키프레임을 넣는다. 모두 같으면 키프레임 없이 둔다."""
+    obj.rotation_mode = "QUATERNION"
+    first = transforms[0]
+    static = all((p - first[1]).length < 1e-9 and r.rotation_difference(first[2]).angle < 1e-9 and (s - first[3]).length < 1e-9
+                 for _, p, r, s in transforms[1:])
+    if static:
+        obj.location, obj.rotation_quaternion, obj.scale = first[1], first[2], first[3]
+        return
+    for frame, pos, rot, scl in transforms:
+        obj.location, obj.rotation_quaternion, obj.scale = pos, rot, scl
+        obj.keyframe_insert(data_path="location", frame=frame)
+        obj.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        obj.keyframe_insert(data_path="scale", frame=frame)
+    set_constant_interpolation(obj)
+
+
+def unit_cylinder_mesh(name, radius):
+    """길이 1 m, local z축 방향 원기둥(가운데가 원점). 광선·기둥 표시에 scale z로 길이를 준다."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=radius, radius2=radius, depth=1.0)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    return mesh
+
+
+def add_sensor_and_spring_objects(data, poses, collections, materials):
+    """D06-4 PR-C: MuJoCo geom에 없는 표시물을 더한다. ToF 광선 2개(자세마다 길이·방향), 베이스 카메라 표시(원뿔), J2·J3 균형 스프링 고리(조절형 스프링 등가)."""
+    col = collections["Sensors"]
+    # ToF 광선
+    for rname, mkey in (("tof_wall", "ray_wall"), ("tof_item", "ray_item")):
+        obj = bpy.data.objects.new(f"ray_{rname}", unit_cylinder_mesh(f"ray_{rname}", 0.004))
+        obj.data.materials.append(materials[mkey])
+        col.objects.link(obj)
+        trs = []
+        for pose in poses:
+            r = pose["sensors"]["rays"][rname]
+            o, dvec, ln = Vector(r["origin"]), Vector(r["dir"]).normalized(), r["length"]
+            rot = Vector((0.0, 0.0, 1.0)).rotation_difference(dvec)
+            trs.append((pose["frame"], o + dvec * ln / 2.0, rot, Vector((1.0, 1.0, ln))))
+        key_transform(obj, trs)
+        # 광선 끝점 표시(작은 공)
+        dot = bpy.data.objects.new(f"hit_{rname}", bpy.data.meshes.new(f"hit_{rname}"))
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.012)
+        bm.to_mesh(dot.data)
+        bm.free()
+        dot.data.materials.append(materials[mkey])
+        col.objects.link(dot)
+        dot.rotation_mode = "QUATERNION"
+        trs = []
+        for pose in poses:
+            r = pose["sensors"]["rays"][rname]
+            trs.append((pose["frame"], Vector(r["origin"]) + Vector(r["dir"]).normalized() * r["length"], Matrix.Identity(3).to_quaternion(), Vector((1, 1, 1))))
+        key_transform(dot, trs)
+    # 베이스 카메라(고정): 원뿔 끝이 렌즈, 시선 방향(-z)으로 열린다
+    cam = poses[0]["sensors"]["cam_base"]
+    cone = bpy.data.objects.new("cam_base_marker", bpy.data.meshes.new("cam_base_marker"))
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=0.0, radius2=0.035, depth=0.06)
+    bm.to_mesh(cone.data)
+    bm.free()
+    cone.data.materials.append(materials["sensor"])
+    col.objects.link(cone)
+    cm = Matrix(cam["xmat"])
+    fwd = -cm.col[2]                     # 카메라는 -z를 본다
+    cone.rotation_mode = "QUATERNION"
+    cone.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(fwd)   # 원뿔 +z(넓은 쪽)가 시선 방향
+    cone.location = Vector(cam["pos"]) + fwd * 0.03
+    # 균형 스프링 고리: J2·J3 하우징 geom과 같이 움직이는 주황 고리(스프링 등가, 실제 기구는 확인 필요)
+    for gname in ("j2_housing", "j3_housing"):
+        g = next(x for x in data["geoms"] if x["name"] == gname)
+        radius = g["size"][0] + 0.016
+        bm = bmesh.new()
+        n_major, n_minor, minor = 40, 8, 0.007
+        verts = []
+        for i in range(n_major):
+            a = 2 * math.pi * i / n_major
+            ring = []
+            for j in range(n_minor):
+                b = 2 * math.pi * j / n_minor
+                rr = radius + minor * math.cos(b)
+                ring.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), minor * math.sin(b))))
+            verts.append(ring)
+        for i in range(n_major):
+            for j in range(n_minor):
+                bm.faces.new((verts[i][j], verts[(i + 1) % n_major][j], verts[(i + 1) % n_major][(j + 1) % n_minor], verts[i][(j + 1) % n_minor]))
+        mesh = bpy.data.meshes.new(f"spring_{gname}")
+        bm.to_mesh(mesh)
+        bm.free()
+        obj = bpy.data.objects.new(f"spring_{gname[:2]}", mesh)
+        obj.data.materials.append(materials["spring"])
+        col.objects.link(obj)
+        trs, prev = [], None
+        for pose in poses:
+            tf = pose["geom_transforms"][gname]
+            rot = Matrix(tf["xmat"]).to_quaternion()
+            if prev is not None and rot.dot(prev) < 0.0:
+                rot = -rot
+            prev = rot
+            trs.append((pose["frame"], Vector(tf["pos"]), rot, Vector((1, 1, 1))))
+        key_transform(obj, trs)
+
+
 def build_scene(args):
     data = json.loads(args.json.read_text(encoding="utf8"))
     geoms = data["geoms"]
@@ -522,7 +639,7 @@ def build_scene(args):
 
     # 컬렉션 정리
     collections = {}
-    for cname in ("Environment", "Desk_Items", "Chair", "Person", "Monitor_Arm_v3", "Monitor", "Cameras_Lights"):
+    for cname in ("Environment", "Desk_Items", "Chair", "Person", "Monitor_Arm_v3", "Monitor", "Sensors", "Cameras_Lights"):
         col = bpy.data.collections.new(cname)
         scene.collection.children.link(col)
         collections[cname] = col
@@ -573,6 +690,7 @@ def build_scene(args):
                 obj.keyframe_insert(data_path="rotation_quaternion", frame=frame)
             set_constant_interpolation(obj)
 
+    add_sensor_and_spring_objects(data, poses, collections, materials)
     scene.frame_set(1)
 
     # 렌더 설정(EEVEE, 1280x720)

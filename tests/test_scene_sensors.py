@@ -35,12 +35,13 @@ def test_clamp_mark_matches_arm_base(model):
     assert m.site("clamp_site").pos[0] == pytest.approx(m.body("arm_base").pos[0])
 
 
-# head_forward는 blender/scene_v3_poses.json의 J1 -1.42 rad 거울 해 대신 J1 +1.72 rad 해를 쓴다(J2 정적 토크가 한도 안). json은 PR-C에서 export_blender.py로 다시 만든다.
+# head_forward는 J1 -1.42 rad 거울 해 대신 J1 +1.72 rad 해를 쓴다(J2 정적 토크가 한도 안). blender/scene_v3_poses.json도 PR-C에서 이 해로 다시 만들었다.
 HEAD_FORWARD_Q = [1.72088, 0.22777, 1.72385, -1.51465, 0.13925, -1.95554]
 
 
 def test_keyframes_are_v3_solutions(model):
     poses = {p["name"]: p["q_rad"] for p in json.load(open(ROOT / "blender/scene_v3_poses.json"))["poses"]}
+    assert np.allclose(poses["head_forward"], HEAD_FORWARD_Q, atol=1e-3)    # json은 PR-C에서 새 해로 다시 만들었다
     poses["head_forward"] = HEAD_FORWARD_Q
     for k in KEYS:
         i = model.key(k).id
