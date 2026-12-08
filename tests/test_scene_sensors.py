@@ -74,7 +74,7 @@ def test_pose_holds_without_gravcomp(model, key):
 @pytest.mark.parametrize("key", KEYS)
 @pytest.mark.parametrize("kg", [5.0])
 def test_static_torque_within_actuator_limit_all_keys(model, key, kg):
-    """장면 모니터 5 kg에서 5개 keyframe 모두 정적 토크가 구동기 한도 안(head_forward 거울 해는 J2가 한도의 6배라 바꿨다). 6 kg는 스프링 springref를 다시 맞추는 조절형이 전제라 여기선 보지 않는다(check_torque.py)."""
+    """장면 모니터 5 kg에서 5개 keyframe 모두 정적 토크가 구동기 한도 안(head_forward 거울 해는 J2가 한도의 6배라 바꿨다). 7 kg는 사용자가 나사로 springref를 다시 맞춘 상태가 전제라 여기선 보지 않는다(check_torque.py)."""
     m, d = model, mujoco.MjData(model)
     mass0 = m.body_mass[m.body("monitor").id]
     try:

@@ -28,7 +28,7 @@
         <body name="j2_link" pos="0 0 0.0750">
           <inertial pos="0 0 0.415" mass="2.5" diaginertia="0.042 0.042 0.004"/>  <!-- 가정: 윗팔 관 0.4 kg(중심 0.23 m) + J3 구동부 2.1 kg(팔꿈치 0.45 m) -->
           <joint name="j2_shoulder_pitch" type="hinge" axis="1 0 0" range="-1.9199 1.9199" damping="3" armature="0.02" stiffness="27.94" springref="-1.270"/>
-          <!-- 균형 스프링 등가(가정, 조절형): scripts/check_torque.py --fit이 4 kg·목표 4곳에서 맞춘 값(링크 질량을 바꾸면 다시 맞춘다). 설치 때 모니터 무게에 맞춰 springref만 조절. 실물 스프링 기구는 미정 -->
+          <!-- 균형 스프링 등가(가정, 조절형): scripts/check_torque.py --fit이 4 kg·목표 4곳에서 맞춘 값(링크 질량을 바꾸면 다시 맞춘다). 사용자가 나사로 springref만 조절(무게 입력 없음, 출고 조임은 4.5 kg). 여기 값은 4 kg 맞춤 기준값. 실물 스프링·나사 기구는 확인 필요 -->
           <site name="shoulder" pos="0 0 0" size="0.008" rgba="0.95 0.55 0.12 1"/>
           <geom name="upper_link" type="capsule" fromto="0 0 0.060 0 0 0.4000" size="0.028" contype="2" conaffinity="5" rgba="0.18 0.20 0.25 1"/>
 
@@ -36,7 +36,7 @@
           <body name="j3_link" pos="0 0 0.4500">
             <inertial pos="0 0 0.281" mass="2.4" diaginertia="0.020 0.020 0.003"/>  <!-- 가정: 아래팔 관 0.3 kg(중심 0.15 m) + J4 구동부 2.1 kg(끝 0.3 m) -->
             <joint name="j3_elbow_pitch" type="hinge" axis="1 0 0" range="-2.6180 2.6180" damping="3" armature="0.02" stiffness="3.67" springref="-6.247"/>
-            <!-- J3 균형 스프링 등가(가정, B안 적용): check_torque.py --fit 값(4 kg 기준). springref −6.247 rad라 실물은 비틀림 스프링이 아니라 레버를 거친 인장 스프링 등가이며 설치 때 springref를 하중에 맞춰 조절한다 -->
+            <!-- J3 균형 스프링 등가(가정, B안 적용): check_torque.py --fit 값(4 kg 기준). springref −6.247 rad라 실물은 비틀림 스프링이 아니라 레버를 거친 인장 스프링 등가이며 사용자가 나사로 springref를 하중에 맞춰 조절한다 -->
             <geom name="j3_housing" type="cylinder" pos="0 0 0" euler="0 1.5708 0" size="0.0430 0.0321" contype="2" conaffinity="5" rgba="0.42 0.46 0.53 1"/>
             <geom name="forearm_link" type="capsule" fromto="0 0 0.050 0 0 0.2200" size="0.025" contype="2" conaffinity="5" rgba="0.18 0.20 0.25 1"/>
 
@@ -77,14 +77,14 @@
   </worldbody>
 
   <actuator>
-    <!-- 구동기 한도(forcerange) = scripts/check_torque.py의 설계 토크((6 kg 정적 + 0.1 s 정지) × 1.35)를 올림한 값(소수 첫째 자리). 후보 부품이 이 한도를 못 채우는 축은 check_torque.py가 FAIL로 보고한다.
-         J2·J3는 조절형 균형 스프링(설치 때 모니터 무게에 맞춰 springref만 조절)을 반영한 값이다. J6은 NEMA17+EG17-G20(허용 12 N·m)이라 설계 토크 2.4를 올림. kp·kv는 v3 원래 값 그대로. -->
-    <position name="a_j1" joint="j1_base_yaw" kp="400" kv="40" forcerange="-12.7 12.7"/>
-    <position name="a_j2" joint="j2_shoulder_pitch" kp="400" kv="40" forcerange="-13.1 13.1"/>
-    <position name="a_j3" joint="j3_elbow_pitch" kp="400" kv="40" forcerange="-21 21"/>
-    <position name="a_j4" joint="j4_wrist_yaw" kp="200" kv="20" forcerange="-8.8 8.8"/>
-    <position name="a_j5" joint="j5_wrist_pitch" kp="200" kv="20" forcerange="-7.2 7.2"/>
-    <position name="a_j6" joint="j6_pivot_roll" kp="200" kv="20" forcerange="-2.4 2.4"/>
+    <!-- 구동기 한도(forcerange) = scripts/check_torque.py의 설계 토크((7 kg 정적 + 0.12 s 정지) × 1.35)를 올림한 값(소수 첫째 자리). 후보 부품이 이 한도를 못 채우는 축은 check_torque.py가 FAIL로 보고한다.
+         J2·J3는 조절형 균형 스프링(사용자가 나사로 springref만 조절)을 맞춘 상태의 값이다. J6은 NEMA17+EG17-G20(허용 12 N·m)이라 설계 토크 2.26을 올림. kp·kv는 v3 원래 값 그대로. -->
+    <position name="a_j1" joint="j1_base_yaw" kp="400" kv="40" forcerange="-11.7 11.7"/>
+    <position name="a_j2" joint="j2_shoulder_pitch" kp="400" kv="40" forcerange="-12.9 12.9"/>
+    <position name="a_j3" joint="j3_elbow_pitch" kp="400" kv="40" forcerange="-20.2 20.2"/>
+    <position name="a_j4" joint="j4_wrist_yaw" kp="200" kv="20" forcerange="-10.1 10.1"/>
+    <position name="a_j5" joint="j5_wrist_pitch" kp="200" kv="20" forcerange="-8.1 8.1"/>
+    <position name="a_j6" joint="j6_pivot_roll" kp="200" kv="20" forcerange="-2.3 2.3"/>
   </actuator>
   <!-- 센서(D06-4 PR-B). 모니터 몸체엔 센서가 없다. noise는 표준편차(MuJoCo는 값만 적어 두고 적용은 읽는 쪽이 한다) -->
   <sensor>
@@ -96,12 +96,12 @@
     <jointpos name="enc_j5" joint="j5_wrist_pitch" noise="0.00044"/>
     <jointpos name="enc_j6" joint="j6_pivot_roll" noise="0.00044"/>
     <!-- 토크 추정(출력축 엔코더 오차로 읽는 값의 대용): 구동기 힘 + 잡음. 잡음 "±15%(잠정)"를 한도 × 0.05(3σ ≈ 15%)로 둔 임시값, 실물 오차→토크 환산은 확인 필요 -->
-    <actuatorfrc name="trq_j1" actuator="a_j1" noise="0.635"/>
-    <actuatorfrc name="trq_j2" actuator="a_j2" noise="0.655"/>
-    <actuatorfrc name="trq_j3" actuator="a_j3" noise="1.05"/>
-    <actuatorfrc name="trq_j4" actuator="a_j4" noise="0.44"/>
-    <actuatorfrc name="trq_j5" actuator="a_j5" noise="0.36"/>
-    <actuatorfrc name="trq_j6" actuator="a_j6" noise="0.12"/>
+    <actuatorfrc name="trq_j1" actuator="a_j1" noise="0.585"/>
+    <actuatorfrc name="trq_j2" actuator="a_j2" noise="0.645"/>
+    <actuatorfrc name="trq_j3" actuator="a_j3" noise="1.01"/>
+    <actuatorfrc name="trq_j4" actuator="a_j4" noise="0.505"/>
+    <actuatorfrc name="trq_j5" actuator="a_j5" noise="0.405"/>
+    <actuatorfrc name="trq_j6" actuator="a_j6" noise="0.115"/>
     <!-- ToF(VL53L1X급): 잡음 ±5 mm는 임시(데이터시트 확인 필요). 벽 거리 센서는 센서에서 벽까지, 벽에 가장 가까운 팔 부분과는 다르다 -->
     <rangefinder name="tof_wall" site="tof_wall_site" noise="0.005"/>
     <rangefinder name="tof_item" site="tof_item_site" noise="0.005"/>

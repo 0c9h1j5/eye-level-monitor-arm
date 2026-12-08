@@ -49,7 +49,9 @@ class Observation:
     t: float
     person: PersonState
     events: PostureEvents
-    registered: bool
+    balanced: bool  # S0 균형 완료
+    balance: str  # "ok" | "tighten" | "loosen" | "out_of_range"
+    link_ok: bool  # PC 신호가 제한 시간 안에 왔는가
     button: bool
     encoder_fault: bool
     gap_violation: bool
@@ -60,6 +62,6 @@ class Observation:
 
 @dataclass
 class Command:
-    state: str  # "S0" | "S1" | "S2" | "S3" | "S4" | "S7" | "S8" | "S9"
+    state: str  # "S0" | "S1" | "S2" | "S3" | "S4" | "S6" | "S7" | "S8" | "S9"
     action: str  # "none" | "plan" | "move" | "hold"
     message: str | None = None
