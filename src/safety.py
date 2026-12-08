@@ -72,6 +72,22 @@ def encoder_fault(q_command, q_encoder, limit_rad) -> bool:
     raise NotImplementedError
 
 
+def link_alive(last_heartbeat_s, t, timeout_s) -> bool:
+    """PC 신호를 마지막으로 받은 시각 → 연결 정상인가
+
+    Args:
+        last_heartbeat_s: PC 신호를 마지막으로 받은 시각(s).
+        t: 시각 또는 경과 시간(s).
+        timeout_s: 끊김으로 볼 시간(s, 값 확인 필요).
+
+    Returns:
+        연결 정상인가.
+
+    단위: s. 근거: R-18, D06-5 S6.
+    """
+    raise NotImplementedError
+
+
 def hold_command(model, data) -> np.ndarray:
     """지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음)
 

@@ -2,6 +2,7 @@
 
 관절 공간 직선 보간(minimum jerk와 같은 길), 사람은 도착 자세에 있고 팔만 움직인다.
 기구학 계산이며 처짐·추종 오차는 넣지 않는다. keyframe 관절각을 목표로 쓴다.
+마지막 줄: 4.0 s minimum jerk 이동에서 팔·모니터의 가장 빠른 점 속도와, 등감속으로 R-11 시간에 설 때 더 가는 거리.
 s는 길에서 최소가 나온 위치(0 = 출발: 사람은 옮겨 갔고 팔은 아직, 1 = 도착).
 사용: uv run python scripts/check_paths.py
 """
@@ -11,6 +12,7 @@ import numpy as np
 from check_reach import LIMITS, ROOT, Reach
 
 POSES = ["sit", "lean", "recline", "stand"]
+T_MOVE, T_STOP = 4.0, 0.12   # s. R-03 이동, R-11 정지
 N = 201
 
 r = Reach(ROOT / "models/monitor_arm_v3.xml")
@@ -41,3 +43,36 @@ for a in POSES:
         bad = [k for k, (v, _) in best.items() if v < LIMITS[k] - 1e-4]
         cells = " | ".join(f"{v * 1000:.1f} (s={s:.2f})" for v, s in best.values())
         print(f"| {a} → {b} | {cells} | {'위반 ' + '·'.join(bad) if bad else '통과'} |")
+
+
+def points():
+    """팔·모니터 geom의 대표점(상자는 꼭짓점 8개, 그 밖에는 가운데)."""
+    out = []
+    for g in r.robot:
+        c, rot, sz = d.geom_xpos[g], d.geom_xmat[g].reshape(3, 3), m.geom_size[g]
+        if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX:
+            out += [c + rot @ (sz * np.array([x, y, z])) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+        else:
+            out.append(c.copy())
+    return np.array(out)
+
+
+def at(q):
+    d.qpos[:6] = q
+    mujoco.mj_kinematics(m, d)
+    return points()
+
+
+vmax = 0.0
+for a in POSES:
+    for b in POSES:
+        if a == b:
+            continue
+        qa, qb = (m.key_qpos[r.key[k]][:6].copy() for k in (a, b))
+        for u in np.linspace(0, 1, 401):
+            s = 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5
+            ds = (30 * u ** 2 - 60 * u ** 3 + 30 * u ** 4) / T_MOVE
+            p0 = at(qa + (qb - qa) * s)
+            p1 = at(qa + (qb - qa) * min(s + ds * 1e-3, 1.0))
+            vmax = max(vmax, float(np.linalg.norm(p1 - p0, axis=1).max()) / 1e-3)
+print(f"\n가장 빠른 점 {vmax:.3f} m/s · 정지 거리 {vmax * T_STOP / 2 * 1000:.1f} mm({T_STOP} s), 0.1 s였다면 {vmax * 0.1 / 2 * 1000:.1f} mm")

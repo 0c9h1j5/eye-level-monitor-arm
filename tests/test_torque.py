@@ -40,7 +40,7 @@ def test_kinematics_unchanged():
 
 
 def test_static_torque_ranges(res):
-    s = res["static_max"][6.0]
+    s = res["static_max"][7.0]
     assert s[0] < 0.5 and s[5] < 0.5            # J1·J6는 축이 수직·화면 법선이라 정적 토크 거의 0
     assert 2 < s[1] < 6                         # J2(조절형 스프링 반영)
     assert 1.5 < s[2] < 5                       # J3(조절형 스프링 반영, 스프링 없으면 약 38)
@@ -51,7 +51,7 @@ def test_static_torque_ranges(res):
 def test_spring_reduces_j2():
     m, d = ct.load(MODEL)
     P = ct.poses()
-    ct.set_payload(m, 6.0)
+    ct.set_payload(m, 7.0)
     with_spring = abs(ct.needed_torque(m, d, P["sit"])[1])
     m.jnt_stiffness[:] = 0
     without = abs(ct.needed_torque(m, d, P["sit"])[1])
@@ -59,14 +59,14 @@ def test_spring_reduces_j2():
 
 
 def test_spring_residual_sign_flips_with_payload():
-    """고정 springref(4 kg 기준)이면 2 kg는 스프링이 과보상(+), 6 kg는 모자람(−). 조절형은 이 잔여를 줄인다."""
+    """고정 springref(4 kg 기준)이면 2 kg는 스프링이 과보상(+), 7 kg는 모자람(−). 조절형은 이 잔여를 줄인다."""
     fixed = ct.analyze(MODEL, adjustable=False)
     adj = ct.analyze(MODEL, adjustable=True)
     for j in (1, 2):
         low = [fixed["static"][2.0][k][j] for k in ct.TARGETS]
-        high = [fixed["static"][6.0][k][j] for k in ct.TARGETS]
+        high = [fixed["static"][7.0][k][j] for k in ct.TARGETS]
         assert min(low) > 0 > max(high)
-        assert adj["static_max"][6.0][j] < np.max(np.abs(high))
+        assert adj["static_max"][7.0][j] < np.max(np.abs(high))
     assert adj["design"][1] < fixed["design"][1] and adj["design"][2] < fixed["design"][2]
 
 
@@ -79,10 +79,12 @@ def test_actuator_limits_cover_design_torque(res):
 
 
 def test_hold_pose_not_saturated():
-    """실제 중력에서 6 kg로 sit 자세를 0.5 s 잡을 때 어느 구동기도 한도에 닿지 않는다."""
+    """실제 중력에서 7 kg(스프링을 맞춘 상태)로 sit 자세를 0.5 s 잡을 때 어느 구동기도 한도에 닿지 않는다."""
     m, d = ct.load(MODEL)
     P = ct.poses()
-    ct.set_payload(m, 6.0)
+    ct.set_payload(m, 7.0)
+    for j in (1, 2):
+        m.qpos_spring[m.jnt_qposadr[j]] = ct.spring_study(MODEL, j)["matched_ref"][7.0]
     d.qpos[:6] = P["sit"]
     d.ctrl[:6] = P["sit"]
     for _ in range(250):
@@ -108,15 +110,34 @@ def test_nema23_eg23_passes_j1_to_j5(res):
     av = ct.available(ct.NEMA23_EG23)
     for j in range(5):
         assert res["design"][j] <= ct.RULE * av, ct.JOINTS[j]
-    # J3은 여유 1.35에서 한도 21.0의 99.6%(경계). 1.4이면 103%로 넘는다.
-    assert 0.98 < res["design"][2] / (ct.RULE * av) <= 1.0
-    assert res["design"][2] / ct.MARGIN * 1.4 > ct.RULE * av
+    # J3은 7 kg·0.12 s에서 한도 21.0의 96%(여유가 가장 작은 축).
+    assert 0.95 < res["design"][2] / (ct.RULE * av) <= 1.0
+
+
+def test_owner_limits_7kg_0_12s():
+    assert ct.MAX_KG == 7.0 and ct.T_STOP == 0.12
+
+
+def test_j3_fails_at_7kg_with_0_1s_stop(monkeypatch):
+    """R-11을 0.12 s로 늘린 이유: 같은 부품으로 7 kg를 0.1 s에 세우면 J3이 70% 규칙을 넘는다."""
+    monkeypatch.setattr(ct, "T_STOP", 0.1)
+    assert ct.analyze(MODEL)["design"][2] > ct.RULE * ct.available(ct.NEMA23_EG23)
+
+
+def test_factory_preload_before_user_balances():
+    """출고 조임 그대로 2·7 kg를 달면 J2는 설계 토크 한도를 넘지만 부품 70% 한도 안이다(S0에서는 움직이지 않고 버티기만 한다)."""
+    f = ct.factory_study(MODEL)
+    m, _ = ct.load(MODEL)
+    limit = ct.RULE * ct.available(ct.NEMA23_EG23)
+    for j in (1, 2):
+        assert max(f[j]["worst"].values()) < limit
+    assert f[1]["worst"][7.0] > m.actuator_forcerange[1, 1]
 
 
 def test_j3_without_spring_far_exceeds_eg23():
     m, _ = ct.load(MODEL)
     s3 = ct.spring_study(MODEL, 2)
-    need = (s3["nospring"][6.0] + 12.5) * ct.MARGIN
+    need = (s3["nospring"][7.0] + 12.5) * ct.MARGIN
     assert need > 2 * ct.RULE * ct.available(ct.NEMA23_EG23)
 
 
