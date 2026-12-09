@@ -58,3 +58,22 @@ def torque_within_limit(model, data, q, mass_kg) -> bool:
     단위: rad, kg, N·m. 근거: D08 H-01.
     """
     raise NotImplementedError
+
+
+def brake_holds(model, data, q_encoder_before, q_encoder_after, limit_rad) -> bool:
+    """브레이크를 건 채 모터 전류를 줄이기 전후 엔코더 → 버티는가 (브레이크 제안, 주인 확정 전)
+
+    Args:
+        model: MuJoCo 모델(mujoco.MjModel).
+        data: MuJoCo 상태(mujoco.MjData).
+        q_encoder_before: 전류를 줄이기 전 엔코더 관절각 J2~J5(rad).
+        q_encoder_after: 0.5 s 뒤 엔코더 관절각 J2~J5(rad).
+        limit_rad: 버틴다고 볼 움직임 상한(rad, 0.05° ≈ 0.00087 rad, 값 확인 필요).
+
+    Returns:
+        버티는가. False면 S0에서 알림.
+
+    단위: rad. 근거: R-19, D08 H-16.
+    """
+    raise NotImplementedError
+

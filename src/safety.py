@@ -103,3 +103,21 @@ def hold_command(model, data) -> np.ndarray:
     단위: rad. 근거: R-11.
     """
     raise NotImplementedError
+
+
+def brake_command(state, joint_speed, still_s, probe) -> tuple:
+    """상태, 관절 속도, 속도 0이 이어진 시간, S0 탐침 요청 → J2~J5 풀기(True)·걸기(False) 4개 (브레이크 제안, 주인 확정 전)
+
+    Args:
+        state: 지금 상태 이름("S0"·"S1"·...).
+        joint_speed: 관절 속도 6개(rad/s).
+        still_s: 속도 0이 이어진 시간(s). 0.3 s 넘으면 걸기.
+        probe: S0에서 방향을 알려 주려고 잠깐 풀겠다는 요청.
+
+    Returns:
+        J2~J5 풀기(True)·걸기(False) 4개. 전원이 없으면 걸림이 기본이다.
+
+    단위: rad/s, s. 근거: R-19, D06-5 브레이크 동작.
+    """
+    raise NotImplementedError
+

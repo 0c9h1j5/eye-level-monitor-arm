@@ -65,3 +65,4 @@ class Command:
     state: str  # "S0" | "S1" | "S2" | "S3" | "S4" | "S6" | "S7" | "S8" | "S9"
     action: str  # "none" | "plan" | "move" | "hold"
     message: str | None = None
+    brake_release: tuple[bool, bool, bool, bool] | None = None  # J2~J5 풀기(True). 브레이크 제안, 주인 확정 전
