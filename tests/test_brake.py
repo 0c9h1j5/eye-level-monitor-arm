@@ -1,4 +1,4 @@
-"""전원이 꺼지면 걸리는 브레이크 검토(제안, 주인 확정 전)의 회귀 시험. scripts/check_brake.py."""
+"""전원이 꺼지면 걸리는 브레이크 비교 연구(J2~J5 후보)의 회귀 시험. scripts/check_brake.py. 확정 구성(J2·J3만 + J2 가스)은 test_install.py."""
 import sys
 from pathlib import Path
 

@@ -1,8 +1,8 @@
 # D06-6 소프트웨어 구조 — 눈높이 자동 모니터암
 
-D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.3
+D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.4
 
-9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.7 · D06 v0.8 · D06-5 v1.3. `src/`의 틀은 이 표대로 만들었고 본문은 모두 `raise NotImplementedError`다(`judge.py`는 이미 구현).
+9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.8 · D06 v0.9 · D06-5 v1.4. `src/`의 틀은 이 표대로 만들었고 본문은 모두 `raise NotImplementedError`다(`judge.py`는 이미 구현).
 
 ## 흐름
 
@@ -53,19 +53,22 @@ flowchart LR
 | 이동 | `motion.py` · `plan_move(model, data, q_from, eye, gaze)` | 현재 관절각, 눈, 시선 → 목표 관절각과 결과(ok·해 없음·토크 초과·길 막힘·거리 줄임) | m, rad | D06-5 TR-21·22·25, R-08~R-10, R-13 |
 | 이동 | `motion.py` · `joint_command(model, data, q_from, q_goal, t)` | 이동 시작·목표, 경과 시간 → data.ctrl(4.0 s minimum jerk + 중력 보상 + 남은 오차 적분) | rad, s | R-03, D08-D09 기획안 5절 |
 | 이동 | `motion.py` · `alignment_error(model, data, eye, gaze)` | 장면 상태 → (눈–화면 거리 m, 기준선 오차 mm, 화면 면 오차 deg) | m, mm, deg | R-01, R-02, R-14 |
-| 설치·균형 | `install.py` · `estimate_mass(model, data, torque_estimate)` | 토크 추정 6개, 지금 자세 → 모니터 무게 추정(손목 J5) | N·m → kg | D06-5 S0, R-15·R-16 |
-| 설치·균형 | `install.py` · `balance_advice(model, data, torque_estimate, mass_kg, tolerance, left_stop)` | 토크 추정, 추정 무게, 위 끝 멈춤에서 내려왔는가 → J2·J3마다 ok·tighten·loosen, 무게 범위 밖이면 out_of_range | N·m | D06-5 TR-01~04, R-16 |
+| 설치·균형 | `install.py` · `estimate_mass(model, data, torque_estimate)` | 토크 추정 6개, 지금 자세 → 모니터 무게 추정(J4·J5) | N·m → kg | D06-5 S0, R-15·R-16 |
+| 설치·균형 | `install.py` · `monitor_state(mass_kg, stable_s, threshold_kg, min_s)` | J4·J5로 추정한 무게, 지속 시간, 달림 기준 → none·reading·attached | kg, s | D06-5 TR-48·49, D08 H-19 |
+| 설치·균형 | `install.py` · `install_limits(mass_kg, phase)` | 추정 무게, 설치 단계(none·attached) → 관절 6개 구동 상한(설계 토크 이하) | kg, N·m | D06-5 설치 순서, D08 H-18 |
+| 설치·균형 | `install.py` · `install_pinch(limit_nm, torque_estimate, q_command, q_encoder, limit_rad)` | 설치 상한, 토크 추정, 명령·엔코더 → 상한에 붙은 채 밀린 관절 번호 | N·m, rad | D06-5 TR-50, D08 H-18 |
+| 설치·균형 | `install.py` · `balance_advice(model, data, torque_estimate, mass_kg, tolerance)` | 토크 추정, 추정 무게 → J2·J3마다 ok·tighten·loosen, 무게 범위 밖이면 out_of_range | N·m | D06-5 TR-01~04, R-16 |
 | 설치·균형 | `install.py` · `torque_within_limit(model, data, q, mass_kg)` | 관절각, 추정 무게 → 정적 토크가 6축 모두 한도 안인가 | rad, kg, N·m | D08 H-01 |
-| 설치·균형 | `install.py` · `brake_holds(model, data, q_encoder_before, q_encoder_after, limit_rad)` | 걸린 뒤 모터 전류를 줄이기 전후 엔코더 → 브레이크가 버티는가(브레이크 제안, 주인 확정 전) | rad | R-19, D08 H-16 |
+| 설치·균형 | `install.py` · `brake_holds(model, data, q_encoder_before, q_encoder_after, limit_rad)` | 걸린 뒤 모터 전류를 줄이기 전후 엔코더 → J2·J3 브레이크가 버티는가(확정) | rad | R-19, D08 H-16 |
 | 안전 | `safety.py` · `clearances(model, data)` | 장면 상태 → 물건·책상, 뒷벽, 사람 최단 거리 | m | R-08~R-10, D08 |
 | 안전 | `safety.py` · `path_clearances(model, data, q_from, q_to)` | 길의 시작·끝 관절각 → 길 전체 최소 간격 | rad → m | D06-5 경로 표 |
 | 안전 | `safety.py` · `gap_violation(clearance, previous, dt)` | 지금·직전 간격, 그 사이 시간 → 간격 − 다가가는 속도 × 0.16 s가 뒷벽 30 mm·사람 50 mm 미만 | m, s | R-09, R-10, D06-5 |
 | 안전 | `safety.py` · `encoder_fault(q_command, q_encoder, limit_rad)` | 명령 관절각, 엔코더 값, 임계(확인 필요) → 고장 | rad | D08 H-05 |
 | 안전 | `safety.py` · `link_alive(last_heartbeat_s, t, timeout_s)` | PC 신호를 마지막으로 받은 시각 → 연결 정상인가 | s | R-18, D06-5 S6 |
 | 안전 | `safety.py` · `hold_command(model, data)` | 지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음) | rad | R-11 |
-| 안전 | `safety.py` · `brake_command(state, joint_speed, still_s, probe)` | 상태, 관절 속도, 속도 0 지속 시간, S0 탐침 요청 → J2~J5 풀기·걸기 4개(브레이크 제안, 주인 확정 전) | rad/s, s | R-19, D06-5 브레이크 |
+| 안전 | `safety.py` · `brake_command(state, joint_speed, still_s, probe)` | 상태, 관절 속도, 속도 0 지속 시간, S0 탐침 요청 → J2·J3 풀기·걸기 2개(확정, J4·J5 브레이크 없음) | rad/s, s | R-19, D06-5 브레이크 |
 | 상태 기계 | `fsm.py` · `Fsm.__init__()` | — → S0 설치·등록 상태 | — | D06-5 상태 |
-| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지 | s | D06-5 전이표 TR-01~47, 우선순위 |
+| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지 | s | D06-5 전이표 TR-01~50, 우선순위 |
 | PC 알림 | `notify.py` · `show_popup(kind, text)` | 종류(제안·알림·경고·설치), 문구 → 화면 팝업 | — | R-17, D06 ⑦⑩ |
 | PC 알림 | `notify.py` · `heartbeat(t)` | 시각 → 팔에 보낼 생존 신호 | s | R-18, D06 ⑪ |
 | 기록 | `logger.py` · `log_event(path, t, event)` | 시각, 이벤트 → JSON 한 줄 | s | D06-5(상태가 바뀔 때) |
@@ -92,3 +95,4 @@ flowchart LR
 - v1.1: install을 부하 읽기·나사 안내로 바꾸고 notify·link_alive, 실행 위치 표를 더했다(2026-12-08).
 - v1.2: `gap_violation`에 직전 간격·시간, `balance_advice`에 `left_stop`을 더했다. `link_alive`의 제한 시간은 0.8 s(R-18)다(2026-12-09).
 - v1.3: `brake_command`·`brake_holds`를 더했다(브레이크 제안, 주인 확정 전). 이 둘은 확정 전이라 시험 U-19·U-20도 제안이다.
+- v1.4: 2026-12-09(280번 주인 결정). `monitor_state`·`install_limits`·`install_pinch`를 더하고 `balance_advice`에서 `left_stop`을 뺐다(출고 최대 조임 철회). `brake_command`·`brake_holds`는 J2·J3 2개로 확정. `Observation`에 `monitor`·`pinched`, `Command`에 `torque_limit`을 더했다. 함수 28 → 31개.
