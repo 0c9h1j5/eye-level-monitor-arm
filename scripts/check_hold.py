@@ -17,6 +17,7 @@ MODEL = str(ct.ROOT / "models/monitor_arm_v3.xml")
 # 제안 끝 멈춤(rad): 목표 4곳과 head_forward를 덮고 약 0.05~0.1 rad 여유
 STOPS = {1: (0.15, 0.42), 2: (0.42, 1.90), 3: (-1.65, -1.45), 4: (-0.60, 0.22)}
 LOADS = (0.0, 2.0, 4.5, ct.MAX_KG)
+R_MIN = 0.3     # 가스 스프링 작용점 비율 a/b의 하한(0.05는 사인 곡선에 가까운 비현실 값. J2는 r 0.05~0.5에서 잔여가 같다)
 G2, G3, G5 = np.linspace(*STOPS[1], 7), np.linspace(*STOPS[2], 13), np.linspace(*STOPS[4], 5)
 
 m, d = ct.load(MODEL)
@@ -56,7 +57,7 @@ def gas_shape(q, r, q0):
 
 def fit_gas(j):
     best = None
-    for r in np.linspace(0.05, 0.95, 91):
+    for r in np.linspace(R_MIN, 0.95, int(round((0.95 - R_MIN) * 100)) + 1):
         for q0 in np.linspace(-3.0, 0.1, 156):
             f = gas_shape(Q[:, j], r, q0)
             if f.min() <= 0.02:
@@ -70,10 +71,12 @@ def fit_gas(j):
 
 
 GAS = {j: fit_gas(j) for j in (1, 2)}
+MIXED = {1: "gas", 2: "coil"}   # 주인 결정(2026-12-09): J2는 가스 스프링, J3는 지금 설계(코일 등가)
 
 
 def support(kind, j, setting, q):
-    """스프링이 위로 떠받치는 토크(+)."""
+    """스프링이 위로 떠받치는 토크(+). kind: coil·gas·mixed(J2 가스, J3 코일)."""
+    kind = MIXED[j] if kind == "mixed" else kind
     if kind == "coil":
         return K[j] * (q - setting)
     return setting * gas_shape(q, *GAS[j])
@@ -81,6 +84,7 @@ def support(kind, j, setting, q):
 
 def setting_for(kind, j, kg, mode):
     """나사 위치. mode: 'mid' = 남는 토크가 ±로 같게(균형), 'up' = 상자 어디서도 처지지 않게(위로 뜸 쪽)."""
+    kind = MIXED[j] if kind == "mixed" else kind
     tg, q = TG[kg][:, j], Q[:, j]
     c = q + tg / K[j] if kind == "coil" else -tg / gas_shape(q, *GAS[j])   # 각 자세에서 딱 맞는 나사 위치
     if mode == "mid":

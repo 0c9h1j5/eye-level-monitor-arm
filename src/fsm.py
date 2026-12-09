@@ -29,6 +29,6 @@ class Fsm:
         Returns:
             상태 이름, 행동, 메시지.
 
-        단위: s. 근거: D06-5 전이표 TR-01~35, 우선순위.
+        단위: s. 근거: D06-5 전이표 TR-01~50, 우선순위.
         """
         raise NotImplementedError

@@ -1,6 +1,6 @@
 # D02-1 산출물 목록
 
-D02-1 · 산출물 목록 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.5
+D02-1 · 산출물 목록 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.6
 
 문서마다 맨 위에 같은 머리말을 붙인다. 예: `D02 · 팀 차터 · 작성 최현준 · 검토 최현준 · 상태 승인 · v1.0`
 
@@ -8,17 +8,17 @@ D02-1 · 산출물 목록 · 작성 최현준 · 검토 최현준 · 상태 작�
 <tr><th width="60" align="left">ID</th><th width="140" align="left">산출물</th><th width="220" align="left">실무 명칭</th><th width="80" align="left">스테이지</th><th width="100" align="left">작성</th><th width="100" align="left">검토</th><th width="90" align="left">상태</th><th width="90" align="left">버전</th></tr>
 <tr><td>D01</td><td>문제 정의서</td><td>Problem Statement</td><td>01</td><td>최현준</td><td>최현준</td><td>검토</td><td>v2.5</td></tr>
 <tr><td>D02</td><td>팀 차터</td><td>Project Charter</td><td>01</td><td>최현준</td><td>최현준</td><td>승인</td><td>v2.0</td></tr>
-<tr><td>D02-1</td><td>산출물 목록</td><td>Deliverables Register</td><td>01</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.5</td></tr>
-<tr><td>D03</td><td>요구사항 명세</td><td>PRD / SRS</td><td>02</td><td>최현준</td><td>최현준</td><td>검토</td><td>v1.7</td></tr>
-<tr><td>D04</td><td>요구사항 추적표</td><td>Traceability Matrix</td><td>02</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.3</td></tr>
-<tr><td>D05</td><td>계획·WBS·위험 목록</td><td>Project Plan / Risk Register</td><td>02</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.3</td></tr>
-<tr><td>D06</td><td>시스템 구조</td><td>System Architecture / ICD</td><td>03</td><td>최현준</td><td>최현준</td><td>초안</td><td>v0.8</td></tr>
+<tr><td>D02-1</td><td>산출물 목록</td><td>Deliverables Register</td><td>01</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.6</td></tr>
+<tr><td>D03</td><td>요구사항 명세</td><td>PRD / SRS</td><td>02</td><td>최현준</td><td>최현준</td><td>검토</td><td>v1.8</td></tr>
+<tr><td>D04</td><td>요구사항 추적표</td><td>Traceability Matrix</td><td>02</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.4</td></tr>
+<tr><td>D05</td><td>계획·WBS·위험 목록</td><td>Project Plan / Risk Register</td><td>02</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.4</td></tr>
+<tr><td>D06</td><td>시스템 구조</td><td>System Architecture / ICD</td><td>03</td><td>최현준</td><td>최현준</td><td>초안</td><td>v0.9</td></tr>
 <tr><td>D07</td><td>장면 구성표</td><td>BOM 대응</td><td>03</td><td>최현준</td><td>최현준</td><td>초안</td><td>v0.7</td></tr>
-<tr><td>D08</td><td>안전 개념·위험성 평가</td><td>Safety Concept / Risk Assessment</td><td>03</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.3</td></tr>
-<tr><td>D06-4</td><td>구동·센서·BOM 설계서</td><td>Drive / Sensor / BOM</td><td>03</td><td>Claude</td><td>최현준</td><td>승인</td><td>v1.0</td></tr>
-<tr><td>D06-5</td><td>동작 설계서</td><td>Behavior Design</td><td>03</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.3</td></tr>
-<tr><td>D06-6</td><td>소프트웨어 구조서</td><td>Software Architecture</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.3</td></tr>
-<tr><td>D06-1</td><td>기능 분해서</td><td>Functional Decomposition</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.8</td></tr>
+<tr><td>D08</td><td>안전 개념·위험성 평가</td><td>Safety Concept / Risk Assessment</td><td>03</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.4</td></tr>
+<tr><td>D06-4</td><td>구동·센서·BOM 설계서</td><td>Drive / Sensor / BOM</td><td>03</td><td>Claude</td><td>최현준</td><td>승인</td><td>v1.1</td></tr>
+<tr><td>D06-5</td><td>동작 설계서</td><td>Behavior Design</td><td>03</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.4</td></tr>
+<tr><td>D06-6</td><td>소프트웨어 구조서</td><td>Software Architecture</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.4</td></tr>
+<tr><td>D06-1</td><td>기능 분해서</td><td>Functional Decomposition</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.9</td></tr>
 <tr><td>D06-2</td><td>개념 설계서</td><td>Concept Design / Trade-off</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.2</td></tr>
 <tr><td>D02-2</td><td>개발 환경 명세</td><td>Development Environment</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.2</td></tr>
 <tr><td>D06-3</td><td>기구 설계서</td><td>Mechanical Design</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.2</td></tr>
@@ -35,3 +35,4 @@ D02-1·D02-2·D06-1~3은 교안에 번호가 없는 문서에 우리가 붙인 �
 - v1.3: 2026-12-08 변경 반영. D01 v2.5, D03 v1.5, D04·D05·D06-5·D06-6·D08 v1.1, D06 v0.6, D06-1 v0.6, D06-4 v0.8. D06-3은 한 줄만 고치고 판 번호는 PR #13 때문에 두었다.
 - v1.4: 2026-12-09 변경 반영. D03 v1.6, D04·D05·D06-5·D06-6·D08 v1.2, D06·D06-1 v0.7, D06-4 v0.9.
 - v1.5: 2026-12-09 브레이크 제안(브레이크 제안, 주인 확정 전) 반영. D03 v1.7, D04·D05·D06-5·D06-6·D08 v1.3, D06·D06-1 v0.8·v0.8, D06-4 v1.0.
+- v1.6: 2026-12-09 주인(280번: 설치 순서·J2·J3 브레이크·J2 가스 스프링 확정) 반영. D03 v1.8, D04·D05·D06-5·D06-6·D08 v1.4, D06 v0.9, D06-1 v0.9, D06-4 v1.1.
