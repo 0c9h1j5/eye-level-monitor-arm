@@ -107,11 +107,22 @@ def motor_design(kind, j, setting, kg, stop):
     return (v + stop[j]) * ct.MARGIN
 
 
-def unpowered_drop(kind, settings, kg, start, secs=6.0):
-    """구동기를 끄고 끝 멈춤 안에서 놓았을 때 화면 가운데 높이 변화(mm, −가 낙하)."""
+def unpowered_drop(kind, settings, kg, start, secs=6.0, brake=None):
+    """구동기를 끄고 끝 멈춤 안에서 놓았을 때 화면 가운데 높이 변화(mm, −가 낙하).
+    brake: {관절 번호: 출력축 유지 토크 N·m}. 주면 그 관절을 그 한도까지 붙잡는 걸린 브레이크(제안)를 둔다."""
     mm, dd = ct.load(MODEL)
     ct.set_payload(mm, kg if kg > 0 else 1e-4)
-    mm.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_ACTUATION
+    if brake:
+        # 걸린 브레이크 = 출력 한계가 유지력인 아주 뻣뻣한 위치 고정(슬립 전까지 안 움직임, 넘으면 미끄러짐). 마른 마찰 제약은 무르게 풀려 천천히 흘러서 쓰지 않는다.
+        mm.opt.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
+        for j in range(6):
+            kp, kv, fr = (2e4, 2e3, brake[j]) if j in brake else (0.0, 0.0, 0.0)
+            mm.actuator_gainprm[j, 0] = kp
+            mm.actuator_biasprm[j, :3] = (0.0, -kp, -kv)
+            mm.actuator_forcerange[j] = (-fr, fr)
+            mm.actuator_forcelimited[j] = 1
+    else:
+        mm.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_ACTUATION
     mm.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
     mm.dof_frictionloss[:] = 0
     mm.jnt_stiffness[:] = 0
@@ -119,6 +130,7 @@ def unpowered_drop(kind, settings, kg, start, secs=6.0):
         mm.jnt_range[j] = (lo, hi)
     q0 = ct.poses()[start]
     dd.qpos[:6] = q0
+    dd.ctrl[:6] = q0
     mujoco.mj_forward(mm, dd)
     sid = mm.site("monitor_screen_center").id
     z0, zmin = dd.site_xpos[sid][2], dd.site_xpos[sid][2]
@@ -194,4 +206,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--brake" in sys.argv:
+        import check_brake
+
+        check_brake.main()
+    else:
+        main()
