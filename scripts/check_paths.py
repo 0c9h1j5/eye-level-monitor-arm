@@ -3,6 +3,8 @@
 관절 공간 직선 보간(minimum jerk와 같은 길), 사람은 도착 자세에 있고 팔만 움직인다.
 기구학 계산이며 처짐·추종 오차는 넣지 않는다. keyframe 관절각을 목표로 쓴다.
 마지막 줄: 4.0 s minimum jerk 이동에서 팔·모니터의 가장 빠른 점 속도와, 등감속으로 R-11 시간에 설 때 더 가는 거리.
+그 아래: 일찍 감지하는 규칙(간격 − 다가가는 속도 × (감지 지연 + 정지 시간/2) < R-09·R-10 값이면 정지)이
+계획한 길에서 헛정지하지 않는지(남는 예측 간격), 계획에 없는 접근에서 선 뒤 간격이 지켜지는지 확인한다.
 s는 길에서 최소가 나온 위치(0 = 출발: 사람은 옮겨 갔고 팔은 아직, 1 = 도착).
 사용: uv run python scripts/check_paths.py
 """
@@ -13,6 +15,8 @@ from check_reach import LIMITS, ROOT, Reach
 
 POSES = ["sit", "lean", "recline", "stand"]
 T_MOVE, T_STOP = 4.0, 0.12   # s. R-03 이동, R-11 정지
+T_DETECT = 0.1               # s. 감지 지연 상한: 인식 10 Hz 한 주기. 실물 처리·USB 지연은 확인 필요
+HORIZON = T_DETECT + T_STOP / 2
 N = 201
 
 r = Reach(ROOT / "models/monitor_arm_v3.xml")
@@ -76,3 +80,40 @@ for a in POSES:
             p1 = at(qa + (qb - qa) * min(s + ds * 1e-3, 1.0))
             vmax = max(vmax, float(np.linalg.norm(p1 - p0, axis=1).max()) / 1e-3)
 print(f"\n가장 빠른 점 {vmax:.3f} m/s · 정지 거리 {vmax * T_STOP / 2 * 1000:.1f} mm({T_STOP} s), 0.1 s였다면 {vmax * 0.1 / 2 * 1000:.1f} mm")
+
+
+print(f"\n일찍 감지: 간격 − 다가가는 속도 × {HORIZON:.2f} s < 한계면 정지. 최고 속도에서 앞당기는 거리 {vmax * HORIZON * 1000:.1f} mm "
+      f"→ 뒷벽 {LIMITS['R-09'] * 1000 + vmax * HORIZON * 1000:.1f} · 사람 {LIMITS['R-10'] * 1000 + vmax * HORIZON * 1000:.1f} mm")
+U = np.linspace(0, 1, 801)
+dt = (U[1] - U[0]) * T_MOVE
+for key, geoms in (("R-09", r.wall), ("R-10", r.person)):
+    worst = (9.0, "")
+    for a in POSES:
+        for b in POSES:
+            if a == b:
+                continue
+            r.set_person(b)
+            qa, qb = (m.key_qpos[r.key[k]][:6].copy() for k in (a, b))
+            gap = []
+            for u in U:
+                d.qpos[:6] = qa + (qb - qa) * (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5)
+                mujoco.mj_forward(m, d)
+                gap.append(dist(r.robot, geoms))
+            gap = np.array(gap)
+            pred = gap - np.maximum(0, -np.gradient(gap, dt)) * HORIZON
+            if pred.min() < worst[0]:
+                worst = (float(pred.min()), f"{a} → {b}")
+    print(f"  계획한 12개 길의 최소 예측 간격 {key}: {worst[0] * 1000:.1f} mm({worst[1]}) — {'헛정지 없음' if worst[0] >= LIMITS[key] else '헛정지'}")
+
+
+def stopped_gap(limit, v, phase):
+    """계획에 없는 접근(속도 v 일정): T_DETECT마다 재고, 규칙에 걸리면 R-11대로 선 뒤 남는 간격."""
+    gap = limit + v * HORIZON + v * T_DETECT * phase
+    while gap - v * HORIZON >= limit:
+        gap -= v * T_DETECT
+    return gap - v * T_STOP / 2
+
+
+for key in ("R-09", "R-10"):
+    low = min(stopped_gap(LIMITS[key], vmax, ph) for ph in np.linspace(0, 1, 101))
+    print(f"  접근 {vmax:.3f} m/s에서 선 뒤 최소 {key}: {low * 1000:.1f} mm(한계 {LIMITS[key] * 1000:.0f}) · 예전 규칙(한계에서 감지)이면 {(LIMITS[key] - vmax * T_STOP / 2) * 1000:.1f} mm")

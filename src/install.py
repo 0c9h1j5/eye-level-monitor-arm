@@ -24,8 +24,8 @@ def estimate_mass(model, data, torque_estimate) -> float:
     raise NotImplementedError
 
 
-def balance_advice(model, data, torque_estimate, mass_kg, tolerance) -> dict:
-    """토크 추정, 추정 무게 → J2·J3마다 ok·tighten·loosen, 무게 범위 밖이면 out_of_range
+def balance_advice(model, data, torque_estimate, mass_kg, tolerance, left_stop) -> dict:
+    """토크 추정, 추정 무게, 위 끝 멈춤에서 내려왔는가 → J2·J3마다 ok·tighten·loosen, 무게 범위 밖이면 out_of_range
 
     Args:
         model: MuJoCo 모델(mujoco.MjModel).
@@ -33,6 +33,7 @@ def balance_advice(model, data, torque_estimate, mass_kg, tolerance) -> dict:
         torque_estimate: 토크 추정 6개(N·m, 출력축 엔코더 오차로 읽음).
         mass_kg: 손목 토크로 추정한 모니터 무게(kg).
         tolerance: 균형으로 볼 허용 오차(N·m, 값 확인 필요).
+        left_stop: 구동 한도 안에서 위 끝 멈춤에서 내려왔는가. False면 loosen(출고 최대 조임 제안).
 
     Returns:
         J2·J3마다 ok·tighten·loosen, 무게 범위 밖이면 out_of_range.
