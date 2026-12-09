@@ -27,7 +27,7 @@ POSES_JSON = ROOT / "blender/scene_v3_poses.json"
 TARGETS = ["sit", "lean", "recline", "stand"]
 MAX_KG = 7.0                    # kg. D03 R-15: 27인치 모니터 2~7 kg
 PAYLOADS = (2.0, 5.0, MAX_KG)   # 장면 기본 5 kg
-FACTORY_KG = 4.5                # 출고 때 스프링 조임이 맞는 무게(2~7 kg의 가운데)
+FACTORY_KG = 4.5                # 2~7 kg 가운데 조임(앞 출고안; 지금 제안은 최대 조임, check_hold.py)
 T_MOVE, T_STOP = 4.0, 0.12      # s. R-03 이동 4.0 s, R-11 정지 0.12 s
 MARGIN = 1.35                   # 설계 여유(가정). 주인 결정: 1.5 → 1.4 → 1.35(J3 3% 초과 해소)
 RULE = 0.7                      # 주인 규칙: 설계 토크가 부품 사용 가능 토크의 70% 이하
@@ -252,7 +252,7 @@ def main(argv):
         s = spring_study(model, j)
         print(f"{name} 스프링 k {s['k']:.2f} N·m/rad · 7 kg 스프링 없음 최대 {s['nospring'][MAX_KG]:.1f} → 조절 후 잔여 ±{s['matched'][MAX_KG]:.1f} N·m · 안전여유 {MARGIN} (주인 허용, 1.5→1.35)")
     for j, f in factory_study(model).items():
-        print(f"{JOINTS[j]} 출고 조임({FACTORY_KG} kg) springref {f['ref'][FACTORY_KG]:+.3f} rad · 맞추기 전 최대 토크 2 kg {f['worst'][2.0]:.1f} / 7 kg {f['worst'][MAX_KG]:.1f} N·m"
+        print(f"{JOINTS[j]} 가운데 조임({FACTORY_KG} kg) springref {f['ref'][FACTORY_KG]:+.3f} rad · 맞추기 전 최대 토크 2 kg {f['worst'][2.0]:.1f} / 7 kg {f['worst'][MAX_KG]:.1f} N·m"
               f"(모델 한도 {r['forcerange'][j]:.1f}, 부품 70% {RULE * available(NEMA23_EG23):.1f}) · 조절 범위 {f['ref'][2.0]:+.3f}~{f['ref'][MAX_KG]:+.3f} rad")
     fails = 0
     print(f"후보 판정(설계 토크 ≤ {RULE:.0%} × 사용 가능 토크) · 백래시는 팔끝 오차(mm)")

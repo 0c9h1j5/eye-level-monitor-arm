@@ -1,8 +1,8 @@
 # D06-6 소프트웨어 구조 — 눈높이 자동 모니터암
 
-D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.1
+D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.2
 
-9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.5 · D06 v0.6 · D06-5 v1.1. `src/`의 틀은 이 표대로 만들었고 본문은 모두 `raise NotImplementedError`다(`judge.py`는 이미 구현).
+9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.6 · D06 v0.7 · D06-5 v1.2. `src/`의 틀은 이 표대로 만들었고 본문은 모두 `raise NotImplementedError`다(`judge.py`는 이미 구현).
 
 ## 흐름
 
@@ -54,11 +54,11 @@ flowchart LR
 | 이동 | `motion.py` · `joint_command(model, data, q_from, q_goal, t)` | 이동 시작·목표, 경과 시간 → data.ctrl(4.0 s minimum jerk + 중력 보상 + 남은 오차 적분) | rad, s | R-03, D08-D09 기획안 5절 |
 | 이동 | `motion.py` · `alignment_error(model, data, eye, gaze)` | 장면 상태 → (눈–화면 거리 m, 기준선 오차 mm, 화면 면 오차 deg) | m, mm, deg | R-01, R-02, R-14 |
 | 설치·균형 | `install.py` · `estimate_mass(model, data, torque_estimate)` | 토크 추정 6개, 지금 자세 → 모니터 무게 추정(손목 J5) | N·m → kg | D06-5 S0, R-15·R-16 |
-| 설치·균형 | `install.py` · `balance_advice(model, data, torque_estimate, mass_kg, tolerance)` | 토크 추정, 추정 무게 → J2·J3마다 ok·tighten·loosen, 무게 범위 밖이면 out_of_range | N·m | D06-5 TR-01~04, R-16 |
+| 설치·균형 | `install.py` · `balance_advice(model, data, torque_estimate, mass_kg, tolerance, left_stop)` | 토크 추정, 추정 무게, 위 끝 멈춤에서 내려왔는가 → J2·J3마다 ok·tighten·loosen, 무게 범위 밖이면 out_of_range | N·m | D06-5 TR-01~04, R-16 |
 | 설치·균형 | `install.py` · `torque_within_limit(model, data, q, mass_kg)` | 관절각, 추정 무게 → 정적 토크가 6축 모두 한도 안인가 | rad, kg, N·m | D08 H-01 |
 | 안전 | `safety.py` · `clearances(model, data)` | 장면 상태 → 물건·책상, 뒷벽, 사람 최단 거리 | m | R-08~R-10, D08 |
 | 안전 | `safety.py` · `path_clearances(model, data, q_from, q_to)` | 길의 시작·끝 관절각 → 길 전체 최소 간격 | rad → m | D06-5 경로 표 |
-| 안전 | `safety.py` · `gap_violation(clearance)` | 간격 → 뒷벽 30 mm 미만 또는 사람 50 mm 미만 | m | R-09, R-10 |
+| 안전 | `safety.py` · `gap_violation(clearance, previous, dt)` | 지금·직전 간격, 그 사이 시간 → 간격 − 다가가는 속도 × 0.16 s가 뒷벽 30 mm·사람 50 mm 미만 | m, s | R-09, R-10, D06-5 |
 | 안전 | `safety.py` · `encoder_fault(q_command, q_encoder, limit_rad)` | 명령 관절각, 엔코더 값, 임계(확인 필요) → 고장 | rad | D08 H-05 |
 | 안전 | `safety.py` · `link_alive(last_heartbeat_s, t, timeout_s)` | PC 신호를 마지막으로 받은 시각 → 연결 정상인가 | s | R-18, D06-5 S6 |
 | 안전 | `safety.py` · `hold_command(model, data)` | 지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음) | rad | R-11 |
@@ -70,7 +70,7 @@ flowchart LR
 | 기록 | `logger.py` · `write_result(path, row)` | 시험 값 → logs/results.csv 한 줄 | m, mm, s | R-07, D06 ⑧ |
 | 판정(있음) | `judge.py` · `judge_episode(eye_screen_m, height_err_mm, settle_s, collisions, safety_stop, clearance_violation)` | 시험 값 → success·fail·safety_stop | m, mm, s | D03 ⑤ |
 
-주고받는 형식(`PersonState`, `PostureEvents`, `Clearances`, `MovePlan`, `Observation`, `Command`)은 `src/interfaces.py`의 dataclass다. D06 v0.6 인터페이스 ①②⑩⑪과 같다.
+주고받는 형식(`PersonState`, `PostureEvents`, `Clearances`, `MovePlan`, `Observation`, `Command`)은 `src/interfaces.py`의 dataclass다. D06 v0.7 인터페이스 ①②⑩⑪과 같다.
 
 ## 누가 만드나
 
@@ -83,8 +83,9 @@ flowchart LR
 - 장면 파일은 `scenes/desk.xml` 하나다.
 - 정지(S4·S7·S8·S9)는 `ctrl = 0`이 아니라 `safety.hold_command`다.
 - 에이전트는 시험 파일을 고치지 않는다.
-- 확인 필요: 엔코더 오차 임계값(`limit_rad`)·지속 시간, 균형 허용 오차(`tolerance`), PC 신호 제한 시간(`timeout_s`), lean 뒷벽 계획 여유. 값이 정해지기 전에는 임시값임을 코드에 적는다.
+- 확인 필요: 엔코더 오차 임계값(`limit_rad`)·지속 시간, 균형 허용 오차(`tolerance`), lean 뒷벽 계획 여유. 값이 정해지기 전에는 임시값임을 코드에 적는다.
 
 ## 바뀐 기록
 
 - v1.1: install을 부하 읽기·나사 안내로 바꾸고 notify·link_alive, 실행 위치 표를 더했다(2026-12-08).
+- v1.2: `gap_violation`에 직전 간격·시간, `balance_advice`에 `left_stop`을 더했다. `link_alive`의 제한 시간은 0.8 s(R-18)다(2026-12-09).
