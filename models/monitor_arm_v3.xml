@@ -77,8 +77,9 @@
   </worldbody>
 
   <actuator>
-    <!-- 구동기 한도(forcerange) = scripts/check_torque.py의 설계 토크((7 kg 정적 + 0.12 s 정지) × 1.35)를 올림한 값(소수 첫째 자리). 후보 부품이 이 한도를 못 채우는 축은 check_torque.py가 FAIL로 보고한다.
-         J2·J3는 조절형 균형 스프링(사용자가 나사로 springref만 조절)을 맞춘 상태의 값이다. J6은 NEMA17+EG17-G20(허용 12 N·m)이라 설계 토크 2.26을 올림. kp·kv는 v3 원래 값 그대로. -->
+    <!-- 구동기 한도(forcerange) = scripts/check_torque.py의 2026-12-08 설계 토크((7 kg 정적 + 0.12 s 정지) × 1.35)를 올림한 값(소수 첫째 자리).
+         2026-12-11에 정지를 0.6 s로 늘려 지금 설계 토크는 2.3/7.0/7.6/9.9/7.0/0.5(check_torque.py)로 모두 이 한도 안이다. 한도는 낮추지 않았다(설치 상한·토크 잡음이 여기서 나온다. 낮출지는 확인 필요). 후보 부품이 이 한도를 못 채우는 축은 check_torque.py가 FAIL로 보고한다.
+         J2·J3는 조절형 균형 스프링(사용자가 나사로 springref만 조절)을 맞춘 상태의 값이다. J6은 NEMA17+EG17-G20(허용 12 N·m)이고 2.3은 0.12 s 설계 토크 2.26의 올림. kp·kv는 v3 원래 값 그대로. -->
     <position name="a_j1" joint="j1_base_yaw" kp="400" kv="40" forcerange="-11.7 11.7"/>
     <position name="a_j2" joint="j2_shoulder_pitch" kp="400" kv="40" forcerange="-12.9 12.9"/>
     <position name="a_j3" joint="j3_elbow_pitch" kp="400" kv="40" forcerange="-20.2 20.2"/>

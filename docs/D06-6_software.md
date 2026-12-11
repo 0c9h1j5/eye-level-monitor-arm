@@ -62,7 +62,7 @@ flowchart LR
 | 설치·균형 | `install.py` · `brake_holds(model, data, q_encoder_before, q_encoder_after, limit_rad)` | 걸린 뒤 모터 전류를 줄이기 전후 엔코더 → J2·J3 브레이크가 버티는가(확정) | rad | R-19, D08 H-16 |
 | 안전 | `safety.py` · `clearances(model, data)` | 장면 상태 → 물건·책상, 뒷벽, 사람 최단 거리 | m | R-08~R-10, D08 |
 | 안전 | `safety.py` · `path_clearances(model, data, q_from, q_to)` | 길의 시작·끝 관절각 → 길 전체 최소 간격 | rad → m | D06-5 경로 표 |
-| 안전 | `safety.py` · `gap_violation(clearance, previous, dt)` | 지금·직전 간격, 그 사이 시간 → 간격 − 다가가는 속도 × 0.16 s가 뒷벽 30 mm·사람 50 mm 미만 | m, s | R-09, R-10, D06-5 |
+| 안전 | `safety.py` · `gap_violation(clearance, previous, dt)` | 지금·직전 간격, 그 사이 시간 → 간격 − 다가가는 속도 × 0.60 s가 뒷벽 30 mm·사람 50 mm 미만 | m, s | R-09, R-10, D06-5 |
 | 안전 | `safety.py` · `encoder_fault(q_command, q_encoder, limit_rad)` | 명령 관절각, 엔코더 값, 임계(확인 필요) → 고장 | rad | D08 H-05 |
 | 안전 | `safety.py` · `link_alive(last_heartbeat_s, t, timeout_s)` | PC 신호를 마지막으로 받은 시각 → 연결 정상인가 | s | R-18, D06-5 S6 |
 | 안전 | `safety.py` · `hold_command(model, data)` | 지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음) | rad | R-11 |
@@ -96,3 +96,4 @@ flowchart LR
 - v1.2: `gap_violation`에 직전 간격·시간, `balance_advice`에 `left_stop`을 더했다. `link_alive`의 제한 시간은 0.8 s(R-18)다(2026-12-09).
 - v1.3: `brake_command`·`brake_holds`를 더했다(브레이크 제안, 주인 확정 전). 이 둘은 확정 전이라 시험 U-19·U-20도 제안이다.
 - v1.4: 2026-12-09(280번 주인 결정). `monitor_state`·`install_limits`·`install_pinch`를 더하고 `balance_advice`에서 `left_stop`을 뺐다(출고 최대 조임 철회). `brake_command`·`brake_holds`는 J2·J3 2개로 확정. `Observation`에 `monitor`·`pinched`, `Command`에 `torque_limit`을 더했다. 함수 28 → 31개.
+- v1.5: 2026-12-11. `gap_violation` 0.16 → 0.60 s, `link_alive` 제한 시간 0.8 → 0.4 s(위 v1.2 줄은 당시 값).

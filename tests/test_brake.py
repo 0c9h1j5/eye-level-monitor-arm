@@ -40,9 +40,9 @@ def test_brake_mass_keeps_j3_within_rule_for_j2_to_j5():
     lim = b.ct.RULE * b.ct.available(b.ct.NEMA23_EG23)
     base = b.design({})["design"][2]
     j25 = b.design({j: b.BRAKE23[3] for j in (1, 2, 3, 4)})["design"][2]
-    assert base == pytest.approx(20.11, abs=0.05)
+    assert base == pytest.approx(7.55, abs=0.05)
     assert base < j25 <= lim
-    assert 0.5 < b.max_extra([3, 4]) < 0.7                  # 관절당 약 0.58 kg까지
+    assert b.max_extra([3, 4]) == pytest.approx(1.0, abs=1e-3)  # 탐색 상한 1 kg까지 한도에 안 닿는다(0.12 s에서는 약 0.58 kg)
 
 
 def test_budget_overrun_with_brake_motors():

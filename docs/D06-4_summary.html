@@ -21,12 +21,12 @@ figcaption{margin-top:6px} small{color:var(--mut)}
 @media(max-width:700px){figure img{width:100%;margin-bottom:6px}}
 </style></head><body><main>
 <h1>D06-4 구동·센서·BOM — 한 장 요약</h1>
-<p class="sub">눈높이 자동 모니터암 · 2026-12-08 갱신(7 kg·정지 0.12 s) · 상태: 로컬 구현 완료(PR-A·B·C, 미병합) · 상세: <a href="D06-4_drive_sensor_bom_plan.md">D06-4_drive_sensor_bom_plan.md</a></p>
+<p class="sub">눈높이 자동 모니터암 · 2026-12-11 갱신(7 kg·계산 정지 0.6 s, 버튼 요구 1 s 안 · 외형 변경 전 v3 치수) · 상태: 로컬 구현 완료(PR-A·B·C, 미병합) · 상세: <a href="D06-4_drive_sensor_bom_plan.md">D06-4_drive_sensor_bom_plan.md</a></p>
 
 <div class="cards">
-<div class="card">토크 규칙(70%)<b class="n ok">6축 모두 통과</b>가장 빠듯한 J3 <b>96%</b> · 안전여유 1.35 · 모니터 7 kg · 정지 0.12 s</div>
+<div class="card">토크 규칙(70%)<b class="n ok">6축 모두 통과</b>가장 빠듯한 J4 <b>47%</b> · 안전여유 1.35 · 모니터 7 kg · 정지 0.6 s</div>
 <div class="card">부품비<b class="n ok">77.4만 원</b>목표 80만 이하. 판매처 최저가 조합 전제(가장 비싼 조합 86.3만) · 총액 85~95만은 구조 등 가격 <span class="warn">확인 필요</span></div>
-<div class="card">전원<b class="n ok">114 W / 154.8 W</b>최악 추정 74%(LRS-150-24). 구동기 효율·정지 전류는 <span class="warn">확인 필요</span></div>
+<div class="card">전원<b class="n ok">104 W / 154.8 W</b>최악 추정 67%(LRS-150-24). 구동기 효율·정지 전류는 <span class="warn">확인 필요</span></div>
 <div class="card">센서 시야<b class="n ok">가려짐 0점</b>5자세 눈·어깨 보임, 최소 여유 +17.7° · 시험 51개 통과</div>
 </div>
 
@@ -35,17 +35,17 @@ figcaption{margin-top:6px} small{color:var(--mut)}
 <figure><a href="img/blender_v3_sit_persp.png"><img src="img/blender_v3_sit_persp.png" alt="sit 비스듬히" loading="lazy"></a><a href="img/blender_v3_sit_close.png"><img src="img/blender_v3_sit_close.png" alt="sit 가까이" loading="lazy"></a><figcaption><b>1. sit</b> (앉기) — 0.600 m · 수평 기준 · 닿음<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_sit_side.png">옆</a></small></figcaption></figure><figure><a href="img/blender_v3_lean_persp.png"><img src="img/blender_v3_lean_persp.png" alt="lean 비스듬히" loading="lazy"></a><a href="img/blender_v3_lean_close.png"><img src="img/blender_v3_lean_close.png" alt="lean 가까이" loading="lazy"></a><figcaption><b>2. lean</b> (숙이기) — 0.505 m · R-09 31.3 mm (간격 지키는 최대 거리)<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_lean_side.png">옆</a></small></figcaption></figure><figure><a href="img/blender_v3_recline_persp.png"><img src="img/blender_v3_recline_persp.png" alt="recline 비스듬히" loading="lazy"></a><a href="img/blender_v3_recline_close.png"><img src="img/blender_v3_recline_close.png" alt="recline 가까이" loading="lazy"></a><figcaption><b>3. recline</b> (기대기) — 0.600 m · 시선 기준 +14° · 닿음<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_recline_side.png">옆</a></small></figcaption></figure><figure><a href="img/blender_v3_stand_persp.png"><img src="img/blender_v3_stand_persp.png" alt="stand 비스듬히" loading="lazy"></a><a href="img/blender_v3_stand_close.png"><img src="img/blender_v3_stand_close.png" alt="stand 가까이" loading="lazy"></a><figcaption><b>4. stand</b> (서기) — 0.600 m · 닿음<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_stand_side.png">옆</a></small></figcaption></figure><figure><a href="img/blender_v3_head_forward_persp.png"><img src="img/blender_v3_head_forward_persp.png" alt="head_forward 비스듬히" loading="lazy"></a><a href="img/blender_v3_head_forward_close.png"><img src="img/blender_v3_head_forward_close.png" alt="head_forward 가까이" loading="lazy"></a><figcaption><b>5. head_forward</b> (고개 내밀기) — 0.586 m · R-09 30.1 mm · J1 +1.72 rad 해<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_head_forward_side.png">옆</a></small></figcaption></figure>
 <p>모음 그림(5자세 × 비스듬히·옆): <a href="img/blender_v3_grid.png">img/blender_v3_grid.png</a> · Blender 파일: <code>blender/monitor_arm_v3.blend</code></p>
 
-<h2>축별 구동 부품과 토크 (7 kg, 정지 0.12 s, 안전여유 1.35)</h2>
+<h2>축별 구동 부품과 토크 (7 kg, 정지 0.6 s, 안전여유 1.35, 외형 변경 전 v3 치수)</h2>
 <div class="scroll"><table>
 <tr><th>축</th><th>구동 부품</th><th>설계 토크 N·m</th><th>70% 한도 N·m</th><th>한도 대비</th><th>모델 구동기 한도</th></tr>
-<tr><td>J1 베이스 요</td><td>NEMA23 + EG23-G20(20:1)</td><td>11.6</td><td>21.0</td><td>55%</td><td>11.7</td></tr>
-<tr><td>J2 어깨 피치</td><td>NEMA23 + EG23-G20 + 조절형 스프링</td><td>12.8</td><td>21.0</td><td>61%</td><td>12.9</td></tr>
-<tr><td>J3 팔꿈치 피치</td><td>NEMA23 + EG23-G20 + 조절형 스프링</td><td>20.2</td><td>21.0</td><td class="warn"><b>96%</b></td><td>20.2</td></tr>
-<tr><td>J4 손목 요</td><td>NEMA23 + EG23-G20</td><td>10.0</td><td>21.0</td><td>48%</td><td>10.1</td></tr>
-<tr><td>J5 손목 피치</td><td>NEMA23 + EG23-G20</td><td>8.0</td><td>21.0</td><td>38%</td><td>8.1</td></tr>
-<tr><td>J6 피벗 롤</td><td>NEMA17 + EG17-G20(20:1)</td><td>2.3</td><td>5.9</td><td>38%</td><td>2.3</td></tr>
+<tr><td>J1 베이스 요</td><td>NEMA23 + EG23-G20(20:1)</td><td>2.3</td><td>21.0</td><td>11%</td><td>11.7</td></tr>
+<tr><td>J2 어깨 피치</td><td>NEMA23 + EG23-G20 + 조절형 스프링</td><td>7.0</td><td>21.0</td><td>33%</td><td>12.9</td></tr>
+<tr><td>J3 팔꿈치 피치</td><td>NEMA23 + EG23-G20 + 조절형 스프링</td><td>7.6</td><td>21.0</td><td>36%</td><td>20.2</td></tr>
+<tr><td>J4 손목 요</td><td>NEMA23 + EG23-G20</td><td>9.9</td><td>21.0</td><td>47%</td><td>10.1</td></tr>
+<tr><td>J5 손목 피치</td><td>NEMA23 + EG23-G20</td><td>7.0</td><td>21.0</td><td>33%</td><td>8.1</td></tr>
+<tr><td>J6 피벗 롤</td><td>NEMA17 + EG17-G20(20:1)</td><td>0.5</td><td>5.9</td><td>8%</td><td>2.3</td></tr>
 </table></div>
-<p><small>J6 NEMA17 + 14:1 소형 유성(PG14)은 허용 3 N·m라 한도 2.1 N·m, 107%로 탈락해 EG17-G20으로 바꿨다. 질량·효율은 가정값 또는 확인 필요.</small></p>
+<p><small>모델 구동기 한도는 정지 0.12 s 때의 값 그대로다. J6 NEMA17 + 14:1 소형 유성(PG14)은 0.12 s에서는 107%로 탈락해 EG17-G20으로 바꿨는데, 0.6 s에서는 21%로 통과한다(선정은 안 바꿈, 확인 필요). 질량·효율은 가정값 또는 확인 필요.</small></p>
 
 <h2>이번에 정한 것·고친 것</h2>
 <div class="scroll"><table>
@@ -59,7 +59,7 @@ figcaption{margin-top:6px} small{color:var(--mut)}
 
 <h2>알려진 한계·확인 필요</h2>
 <ul>
-<li>J3는 한도의 96%라 질량 가정이 약 4% 커지면 70% 규칙을 넘는다. 링크·모터 질량은 판매처 총중량 기준 가정값(<b class="warn">확인 필요</b>).</li>
+<li>토크 값은 외형 변경 전 v3 치수 기준이다. 링크·모터 질량은 판매처 총중량 기준 가정값(<b class="warn">확인 필요</b>). 일찍 감지 0.60 s는 lean으로 가는 길 3개를 헛정지시키고(<b class="warn">미해결</b>), 센서 감지 거리는 <b class="warn">확인 필요</b>.</li>
 <li>물건 ToF는 광선 1개라 중앙선 밖 물건을 못 본다. 벽 ToF는 센서→벽 거리라 "벽에 가장 가까운 팔 부분"과 다르다. 잡음 ±5 mm·토크 추정 잡음(한도의 5%)은 임시값(<b class="warn">확인 필요</b>).</li>
 <li>카메라 fovy 75°는 이전 웹캠 값(실제 카메라 사양 <b class="warn">확인 필요</b>). 카메라 기둥을 팔이 쓸고 지나가는지는 확인하지 않았다.</li>
 <li>구조·J2·J3 스프링 기구·배선·배송·관세 가격은 없다(<b class="warn">확인 필요</b>). 총액 85~95만 원 판정은 이 값을 얻은 뒤.</li>

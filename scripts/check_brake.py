@@ -126,7 +126,7 @@ def main():
     print(f"  J1·J6: 세로축·화면 법선축이라 중력 토크 J1 {np.abs(h.TG[7.0][:, 0]).max():.2f}, J6 {np.abs(h.TG[7.0][:, 5]).max():.2f} N·m(마찰 0이면 안 처짐, 브레이크는 선택)")
     print(f"  출력축 유지력 = min({bnm} N·m × {RATIO} × {EFF} = {bnm * RATIO * EFF:.1f}, 감속기 최대 허용 {GEAR_MAX[1]:.0f}) = {out_rating(1, bnm):.0f} N·m(감속기 한도가 먼저)")
 
-    print("\n== 2. 브레이크 질량이 구동 설계 토크에 주는 영향 (7 kg·0.12 s·×1.35, 70% 한도 21.0) ==")
+    print(f"\n== 2. 브레이크 질량이 구동 설계 토크에 주는 영향 (7 kg·{ct.T_STOP} s·×1.35, 70% 한도 21.0) ==")
     base = design({})
     print("  브레이크 없음      " + " ".join(f"{JN[j]} {base['design'][j]:5.2f}({base['design'][j] / (ct.RULE * ct.available(ct.NEMA23_EG23 if j < 5 else ct.NEMA17_EG17)):.0%})" for j in range(6)) + f"  팔 질량 {base['mass'] - 7.0:.2f} kg(모니터 7 kg 제외)")
     dk = BRAKE23[3]
@@ -135,7 +135,7 @@ def main():
     for title, dm in cases:
         r = design(dm)
         print(f"  {title:18s} " + " ".join(f"{JN[j]} {r['design'][j]:5.2f}({r['design'][j] / (ct.RULE * ct.available(ct.NEMA23_EG23 if j < 5 else ct.NEMA17_EG17)):.0%})" for j in range(6)) + f"  팔 질량 {r['mass'] - 7.0:.2f} kg")
-    print(f"  J3이 70% 한도에 닿는 J4·J5 브레이크 질량: 관절당 {max_extra([3, 4]):.3f} kg(두 관절 합 {2 * max_extra([3, 4]):.3f} kg), J2·J3·J4·J5 모두 같은 질량이면 관절당 {max_extra([1, 2, 3, 4]):.3f} kg")
+    print(f"  J3이 70% 한도에 닿는 J4·J5 브레이크 질량: 관절당 {max_extra([3, 4]):.3f} kg(두 관절 합 {2 * max_extra([3, 4]):.3f} kg), J2·J3·J4·J5 모두 같은 질량이면 관절당 {max_extra([1, 2, 3, 4]):.3f} kg (1.000은 탐색 상한: 그 안에서는 한도에 안 닿음)")
 
     print("\n== 3. BOM 합계(부품 80만 원 상한) ==")
     for title, js, spec in (("J2~J5 브레이크 모터", 4, BRAKE23), ("J1~J5 브레이크 모터", 5, BRAKE23), ("J2~J5 단품 브레이크", 4, STANDALONE23)):

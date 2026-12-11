@@ -110,16 +110,16 @@ def test_nema23_eg23_passes_j1_to_j5(res):
     av = ct.available(ct.NEMA23_EG23)
     for j in range(5):
         assert res["design"][j] <= ct.RULE * av, ct.JOINTS[j]
-    # J3은 7 kg·0.12 s에서 한도 21.0의 96%(여유가 가장 작은 축).
-    assert 0.95 < res["design"][2] / (ct.RULE * av) <= 1.0
+    # J3은 7 kg·0.6 s에서 한도 21.0의 36%(0.12 s에서는 96%였다).
+    assert 0.35 < res["design"][2] / (ct.RULE * av) < 0.37
 
 
-def test_owner_limits_7kg_0_12s():
-    assert ct.MAX_KG == 7.0 and ct.T_STOP == 0.12
+def test_owner_limits_7kg_0_6s():
+    assert ct.MAX_KG == 7.0 and ct.T_STOP == 0.6
 
 
 def test_j3_fails_at_7kg_with_0_1s_stop(monkeypatch):
-    """R-11을 0.12 s로 늘린 이유: 같은 부품으로 7 kg를 0.1 s에 세우면 J3이 70% 규칙을 넘는다."""
+    """정지를 늘린 이유(이력): 같은 부품으로 7 kg를 0.1 s에 세우면 J3이 70% 규칙을 넘는다."""
     monkeypatch.setattr(ct, "T_STOP", 0.1)
     assert ct.analyze(MODEL)["design"][2] > ct.RULE * ct.available(ct.NEMA23_EG23)
 
