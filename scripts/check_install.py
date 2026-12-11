@@ -188,7 +188,7 @@ def main():
             _, st, r = worst
             print(f"  끝 멈춤 {'있음' if stops else '없음'} {kg:.0f} kg (최악 시작 {st}): 화면 {r[0]:+6.1f} mm · J4 {r[1]:+6.1f}° · J5 {r[2]:+6.1f}° · 간격 {r[3]:.0f} / {r[4]:.0f} mm")
 
-    print("\n== 6. 설계 토크(check_torque와 같은 방식, 7 kg·0.12 s·×1.35): J2 가스 + J3 코일 + J2·J3 브레이크 질량 ==")
+    print(f"\n== 6. 설계 토크(check_torque와 같은 방식, 7 kg·{ct.T_STOP} s·×1.35): J2 가스 + J3 코일 + J2·J3 브레이크 질량 ==")
     lim = ct.RULE * ct.available(ct.NEMA23_EG23)
     base, _ = design_mixed({})
     withb, _ = design_mixed({1: cb.BRAKE23[3], 2: cb.BRAKE23[3]})
@@ -203,7 +203,8 @@ def main():
             tot = (BASE_USD[bi] + add_b + g) * KRW / 1e4
             print(f"  브레이크 모터 2개 +${add_b:.2f} + {lab} ${g:.0f}: {bn} → {tot:.1f}만 ({tot - BUDGET:+.1f}만)")
     print(f"  브레이크만(가스 제외): BOM 낮음 {(BASE_USD[0] + add_b) * KRW / 1e4:.1f}만({(BASE_USD[0] + add_b) * KRW / 1e4 - BUDGET:+.1f}), 높음 {(BASE_USD[1] + add_b) * KRW / 1e4:.1f}만({(BASE_USD[1] + add_b) * KRW / 1e4 - BUDGET:+.1f})")
-    print("  전원: " + f"{96 + 18 + 2 * 4.5:.0f} W / {ct.PSU_W} W = {(96 + 18 + 2 * 4.5) / ct.PSU_W:.0%}(브레이크 2개 4.5 W 가정)")
+    watts = sum(ct.power_estimate(ct.analyze(h.MODEL))) + 2 * 4.5
+    print(f"  전원: {watts:.0f} W / {ct.PSU_W} W = {watts / ct.PSU_W:.0%}(브레이크 2개 4.5 W 가정)")
 
 
 if __name__ == "__main__":

@@ -65,8 +65,8 @@ def test_j4_j5_sag_reaches_wall():
 def test_design_torque_j2_gas_j3_coil_with_brake_mass():
     withb, _ = ci.design_mixed({1: ci.cb.BRAKE23[3], 2: ci.cb.BRAKE23[3]})
     lim = ci.ct.RULE * ci.ct.available(ci.ct.NEMA23_EG23)
-    assert withb[2] == pytest.approx(20.11, abs=0.05)      # J3 96%, 지금 설계 그대로
-    assert withb[1] == pytest.approx(13.7, abs=0.1) and withb[1] <= lim
+    assert withb[2] == pytest.approx(7.55, abs=0.05)       # J3 36%(정지 0.6 s)
+    assert withb[1] == pytest.approx(7.81, abs=0.1) and withb[1] <= lim
     assert all(withb[j] <= lim for j in range(5))
 
 

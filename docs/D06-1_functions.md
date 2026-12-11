@@ -18,7 +18,7 @@ D06-1 · 기능 분해서 · 작성 최현준 · 검토 최현준 · 상태 작�
 <tr><td nowrap>F-08</td><td>거북목 알림</td><td>판단</td><td nowrap>R-06</td><td>어깨는 그대로인데 눈만 50 mm 넘게 앞으로 나온 채 10초면 화면은 두고 알림을 띄운다</td></tr>
 <tr><td nowrap>F-09</td><td>아래 물건 간격 지키기</td><td>안전</td><td nowrap>R-08</td><td>모니터·모니터암과 책상·물건 사이가 40 mm 안이 되려 하면 그 위에서 멈추고 경고한다</td></tr>
 <tr><td nowrap>F-10</td><td>뒷벽·사람 간격 지키기</td><td>안전</td><td nowrap>R-09, R-10</td><td>뒷벽 30 mm, 사람 50 mm 안으로 들어가려 하면 멈춘다</td></tr>
-<tr><td nowrap>F-11</td><td>정지 버튼과 다시 켜기</td><td>안전</td><td nowrap>R-11, R-12</td><td>버튼을 누르면 0.12초 안에 멈추고, 버튼을 푼 뒤 새 손바닥 신호가 있어야 다시 움직인다</td></tr>
+<tr><td nowrap>F-11</td><td>정지 버튼과 다시 켜기</td><td>안전</td><td nowrap>R-11, R-12</td><td>버튼을 누르면 1초 안에 멈추고, 버튼을 푼 뒤 새 손바닥 신호가 있어야 다시 움직인다</td></tr>
 <tr><td nowrap>F-12</td><td>결과 기록</td><td>운영</td><td nowrap>R-07</td><td>시험마다 <code>logs/results.csv</code>에 한 줄 남긴다</td></tr>
 <tr><td nowrap>F-13</td><td>자세 불안정 경고</td><td>판단</td><td nowrap>R-13</td><td>어깨까지 기준보다 앞으로 80 mm 넘게 나와 F-09·F-10 때문에 눈–화면 0.60 m까지 못 가면, 갈 수 있는 데까지 가 멈춘 뒤 "더 이상 뒤로 못 가요" 안내와 "자세가 불안정해요. 거북목·일자목이 될 수 있어요" 경고를 띄운다(F-08과 달리 어깨도 함께 나온 경우)</td></tr>
 <tr><td nowrap>F-14</td><td>부하 읽고 균형 안내</td><td>판단</td><td nowrap>R-15, R-16</td><td>전원을 먼저 켜고 모니터가 달린 것을 알아 무게를 읽은 뒤(설치 순서, D06-5) 나사를 조일지 풀지 알리고, 2~7 kg 균형이 맞아야 대기로 간다</td></tr>
@@ -76,7 +76,7 @@ flowchart LR
 <tr><td nowrap>R-08 아래 물건 40 mm</td><td nowrap>F-09</td></tr>
 <tr><td nowrap>R-09 뒷벽 30 mm</td><td nowrap>F-10</td></tr>
 <tr><td nowrap>R-10 사람 50 mm</td><td nowrap>F-10</td></tr>
-<tr><td nowrap>R-11 0.12초 정지</td><td nowrap>F-11</td></tr>
+<tr><td nowrap>R-11 1초 안 정지</td><td nowrap>F-11</td></tr>
 <tr><td nowrap>R-12 정지 뒤 다시 켜기</td><td nowrap>F-11</td></tr>
 <tr><td nowrap>R-13 자세 불안정 경고</td><td nowrap>F-06, F-09, F-10, F-13</td></tr>
 <tr><td nowrap>R-14 화면 면 기준 방향 수직(±10°)</td><td nowrap>F-05, F-06, F-07</td></tr>
@@ -99,3 +99,4 @@ flowchart LR
 - v0.7: 근거를 D03 v1.6으로 올렸다(R-18 확정, R-16 스프링 받침 조건). 기능 목록은 그대로다.
 - v0.8: R-19(제안)에 맞춰 F-16을 더했다(브레이크 제안, 주인 확정 전). 기능 흐름 그림은 그대로다.
 - v0.9: 2026-12-09 주인(280번). F-16을 J2·J3만으로 확정하고 R-16의 설치 순서(전원 → 모니터 → 균형)를 F 표에 반영했다. 기능 흐름 그림은 그대로다.
+- v0.8: 2026-12-11. R-11 정지 0.12초 → 1초 안(D03 v1.10).

@@ -43,7 +43,7 @@ def path_clearances(model, data, q_from, q_to) -> Clearances:
 
 
 def gap_violation(clearance, previous, dt) -> bool:
-    """지금·직전 간격, 그 사이 시간 → 간격 − 다가가는 속도 × 0.16 s가 뒷벽 30 mm·사람 50 mm 미만
+    """지금·직전 간격, 그 사이 시간 → 간격 − 다가가는 속도 × 0.60 s가 뒷벽 30 mm·사람 50 mm 미만
 
     Args:
         clearance: 지금 최단 거리 묶음(Clearances, m).
@@ -53,7 +53,8 @@ def gap_violation(clearance, previous, dt) -> bool:
     Returns:
         지금 서도 R-09·R-10을 못 지키면 True. 멀어지는 속도는 0으로 본다.
 
-    0.16 s = 감지 지연 상한 0.1 s + R-11 0.12 s의 절반(등감속). 단위: m, s. 근거: R-09, R-10, D06-5.
+    0.60 s = 감지 지연 상한 0.1 s + R-11 버튼 한도 1 s의 절반(등감속). 실제 정지가 0.6 s여도 같은 값을 쓴다(2026-12-11 확정).
+    센서가 그 거리(외형 4차 속도에서 약 420 mm)를 보는지는 확인 필요. 단위: m, s. 근거: R-09, R-10, D06-5.
     """
     raise NotImplementedError
 
@@ -80,7 +81,7 @@ def link_alive(last_heartbeat_s, t, timeout_s) -> bool:
     Args:
         last_heartbeat_s: PC 신호를 마지막으로 받은 시각(s).
         t: 시각 또는 경과 시간(s).
-        timeout_s: 끊김으로 볼 시간(s). R-18은 0.8 s(정지 0.12 s를 더해 1 s 안).
+        timeout_s: 끊김으로 볼 시간(s). R-18은 0.4 s(정지 0.6 s를 더해 1 s 안).
 
     Returns:
         연결 정상인가.

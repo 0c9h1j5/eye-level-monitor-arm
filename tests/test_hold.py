@@ -36,4 +36,4 @@ def test_never_sag_setting_exceeds_motor_rule_at_7kg(kind):
 def test_early_detection_keeps_wall_and_person_gaps():
     out = subprocess.run([sys.executable, str(ROOT / "scripts/check_paths.py")], capture_output=True, text=True, check=True).stdout
     assert out.count("헛정지 없음") == 2
-    assert "선 뒤 최소 R-09: 30.3 mm" in out and "선 뒤 최소 R-10: 50.0 mm" in out
+    assert "정지 1.0 s에서 선 뒤 최소 R-09: 30.0 mm" in out and "정지 1.0 s에서 선 뒤 최소 R-10: 50.0 mm" in out
