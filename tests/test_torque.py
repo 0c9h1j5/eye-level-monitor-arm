@@ -141,13 +141,26 @@ def test_j3_without_spring_far_exceeds_eg23():
     assert need > 2 * ct.RULE * ct.available(ct.NEMA23_EG23)
 
 
-def test_j6_candidates():
+def test_j6_candidates(monkeypatch):
+    """J6 선정은 NEMA17 + EG17-G20(확정). 정지 0.6 s에서는 소형 유성 PG14도 토크 70% 규칙을 통과한다(0.45 / 2.1 N·m).
+
+    PG14를 안 쓰는 남은 이유는 토크가 아니다(D06-4 1-3): 백래시가 약 1°(60′)~3°로 판매처 표기가 상충하고 EG17-G20은 20′ 이하,
+    허용 토크 3 N·m는 한 판매처(OZRobotics) 표기뿐이다. 정지 0.12 s였던 때는 토크로도 탈락했다.
+    """
     names = {c[0]: c for c in ct.DRIVES["J6"]}
     assert not any("STS3215" in n for n in names)
-    r = ct.analyze(MODEL)
-    need = r["design"][5]
-    assert need <= ct.RULE * ct.available(ct.NEMA17_EG17)       # EG17-G20는 70% 규칙 통과
-    assert need > ct.RULE * ct.available(ct.NEMA17_PG14)        # 소형 유성 PG14는 탈락(최대 허용 3 N·m)
+    assert ct.DRIVES["J6"][0] == ct.NEMA17_EG17                 # 선정(1순위) 유지
+    need = ct.analyze(MODEL)["design"][5]
+    assert need == pytest.approx(0.451211, abs=1e-6)            # 7 kg·0.6 s·×1.35
+    assert ct.RULE * ct.available(ct.NEMA17_EG17) == pytest.approx(5.922)
+    assert ct.RULE * ct.available(ct.NEMA17_PG14) == pytest.approx(2.1)
+    assert need <= ct.RULE * ct.available(ct.NEMA17_EG17)
+    assert need <= ct.RULE * ct.available(ct.NEMA17_PG14)       # PG14도 통과
+    assert (ct.NEMA17_EG17[6], ct.NEMA17_PG14[6]) == (20, 60)   # 백래시 arcmin(PG14는 낮은 쪽 표기)
+    monkeypatch.setattr(ct, "T_STOP", 0.12)                     # 이력: 앞 정지 시간에서는 PG14 탈락
+    old = ct.analyze(MODEL)["design"][5]
+    assert old == pytest.approx(2.256050, abs=1e-6)
+    assert old > ct.RULE * ct.available(ct.NEMA17_PG14)
 
 
 def test_power_estimate_within_psu(res):
