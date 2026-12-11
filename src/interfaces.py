@@ -60,12 +60,13 @@ class Observation:
     aligned: bool  # R-01·02·14 안으로 들어와 1 s 유지
     monitor: str = "none"  # S0: "none" | "reading" | "attached" (J4·J5 토크로 읽은 모니터, TR-48·49)
     pinched: bool = False  # S0: 설치 상한에 붙은 채 밀림(손·모니터 끼임 의심, TR-50)
+    at_recline: bool = False  # 화면이 기대기 자리에 있음(TR-51·52). 판정 방법은 확인 필요
 
 
 @dataclass
 class Command:
-    state: str  # "S0" | "S1" | "S2" | "S3" | "S4" | "S6" | "S7" | "S8" | "S9"
-    action: str  # "none" | "plan" | "move" | "hold"
+    state: str  # "S0" | "S1" | "S2" | "S3" | "S4" | "S6" | "S7" | "S8" | "S9" | "S10"
+    action: str  # "none" | "plan" | "move" | "hold" | "retreat"
     message: str | None = None
     brake_release: tuple[bool, bool] | None = None  # J2·J3 풀기(True). 2026-12-09 주인 확정(J4·J5는 브레이크 없음)
     torque_limit: tuple[float, ...] | None = None  # S0 설치 중 관절 6개 구동 상한(N·m), 설계 토크 이하

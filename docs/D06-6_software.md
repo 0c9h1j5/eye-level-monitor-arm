@@ -1,8 +1,8 @@
 # D06-6 소프트웨어 구조 — 눈높이 자동 모니터암
 
-D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.4
+D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.6
 
-9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.8 · D06 v0.9 · D06-5 v1.4. `src/`의 틀은 이 표대로 만들었고 본문은 모두 `raise NotImplementedError`다(`judge.py`는 이미 구현).
+9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.8 · D06 v0.9 · D06-5 v1.4. `src/`의 틀은 이 표대로 만들었고 본문은 `raise NotImplementedError`다(`judge.py`, `motion.time_profile`, `fsm.py`의 기대기 출발 순서 전이는 구현).
 
 ## 흐름
 
@@ -51,7 +51,8 @@ flowchart LR
 | 목표 | `target.py` · `screen_target(eye, gaze, distance)` | 눈 위치, 시선 방향, 눈–화면 거리 → (화면 가운데 위치, 회전행렬 3×3) | m | R-01, R-02, R-14, D03 ② |
 | 역기구학 | `ik.py` · `solve(model, data, position, rotation, q0)` | 화면 목표, 시작 관절각 → 관절각 6개 또는 해 없음 | m → rad | D06-3 |
 | 이동 | `motion.py` · `plan_move(model, data, q_from, eye, gaze)` | 현재 관절각, 눈, 시선 → 목표 관절각과 결과(ok·해 없음·토크 초과·길 막힘·거리 줄임) | m, rad | D06-5 TR-21·22·25, R-08~R-10, R-13 |
-| 이동 | `motion.py` · `joint_command(model, data, q_from, q_goal, t)` | 이동 시작·목표, 경과 시간 → data.ctrl(4.0 s minimum jerk + 중력 보상 + 남은 오차 적분) | rad, s | R-03, D08-D09 기획안 5절 |
+| 이동 | `motion.py` · `time_profile(s_grid, wall_gap)` | 길의 진행률 격자와 뒷벽 간격 → (시각, 진행률). 4.0 s minimum jerk, 일찍 감지에 걸리는 길만 벽 감속(4.0 s 안에 안 되면 오류) | m, s | R-03, R-09, D06-5 |
+| 이동 | `motion.py` · `joint_command(model, data, q_from, q_goal, t)` | 이동 시작·목표, 경과 시간 → data.ctrl(`time_profile`의 시간 계획 + 중력 보상 + 남은 오차 적분) | rad, s | R-03, D08-D09 기획안 5절 |
 | 이동 | `motion.py` · `alignment_error(model, data, eye, gaze)` | 장면 상태 → (눈–화면 거리 m, 기준선 오차 mm, 화면 면 오차 deg) | m, mm, deg | R-01, R-02, R-14 |
 | 설치·균형 | `install.py` · `estimate_mass(model, data, torque_estimate)` | 토크 추정 6개, 지금 자세 → 모니터 무게 추정(J4·J5) | N·m → kg | D06-5 S0, R-15·R-16 |
 | 설치·균형 | `install.py` · `monitor_state(mass_kg, stable_s, threshold_kg, min_s)` | J4·J5로 추정한 무게, 지속 시간, 달림 기준 → none·reading·attached | kg, s | D06-5 TR-48·49, D08 H-19 |
@@ -68,7 +69,7 @@ flowchart LR
 | 안전 | `safety.py` · `hold_command(model, data)` | 지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음) | rad | R-11 |
 | 안전 | `safety.py` · `brake_command(state, joint_speed, still_s, probe)` | 상태, 관절 속도, 속도 0 지속 시간, S0 탐침 요청 → J2·J3 풀기·걸기 2개(확정, J4·J5 브레이크 없음) | rad/s, s | R-19, D06-5 브레이크 |
 | 상태 기계 | `fsm.py` · `Fsm.__init__()` | — → S0 설치·등록 상태 | — | D06-5 상태 |
-| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지 | s | D06-5 전이표 TR-01~50, 우선순위 |
+| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지 | s | D06-5 전이표 TR-01~58, 우선순위 |
 | PC 알림 | `notify.py` · `show_popup(kind, text)` | 종류(제안·알림·경고·설치), 문구 → 화면 팝업 | — | R-17, D06 ⑦⑩ |
 | PC 알림 | `notify.py` · `heartbeat(t)` | 시각 → 팔에 보낼 생존 신호 | s | R-18, D06 ⑪ |
 | 기록 | `logger.py` · `log_event(path, t, event)` | 시각, 이벤트 → JSON 한 줄 | s | D06-5(상태가 바뀔 때) |
@@ -96,4 +97,5 @@ flowchart LR
 - v1.2: `gap_violation`에 직전 간격·시간, `balance_advice`에 `left_stop`을 더했다. `link_alive`의 제한 시간은 0.8 s(R-18)다(2026-12-09).
 - v1.3: `brake_command`·`brake_holds`를 더했다(브레이크 제안, 주인 확정 전). 이 둘은 확정 전이라 시험 U-19·U-20도 제안이다.
 - v1.4: 2026-12-09(280번 주인 결정). `monitor_state`·`install_limits`·`install_pinch`를 더하고 `balance_advice`에서 `left_stop`을 뺐다(출고 최대 조임 철회). `brake_command`·`brake_holds`는 J2·J3 2개로 확정. `Observation`에 `monitor`·`pinched`, `Command`에 `torque_limit`을 더했다. 함수 28 → 31개.
+- v1.6: 2026-12-11. `time_profile`을 더했다(함수 31 → 32개). 앞의 "4.0 s minimum jerk"에서 달라진 점: lean으로 가는 길 3개(sit·recline·stand → lean)는 같은 관절 직선 길을 벽 감속 시간 계획으로 간다(3.0~3.97 s, 가속 0.83~1.6 /s² 계단, jerk 제한 없음). 수치와 한계는 D06-5. 이 계획은 길 전체 뒷벽 간격이 필요하므로 이동 전에 PC가 계산한다. `Fsm`에 S10 후퇴, `Observation.at_recline`, `Command.action="retreat"`를 더했다.
 - v1.5: 2026-12-11. `gap_violation` 0.16 → 0.60 s, `link_alive` 제한 시간 0.8 → 0.4 s(위 v1.2 줄은 당시 값).
