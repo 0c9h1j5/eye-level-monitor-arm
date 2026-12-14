@@ -68,6 +68,7 @@ def test_balance_springs_on_j2_j3():
     assert m.jnt_stiffness[[0, 3, 4, 5]].tolist() == [0.0] * 4
 
 
+@pytest.mark.wall_option   # 뒷벽 R-09는 벽 있는 설치용 옵션(기본 전제는 벽 없는 책상). 눈–화면 거리 단언은 벽과 무관하게 유효
 def test_check_reach_default_runs_fk_check_and_flags_only_wall():
     out = subprocess.run([sys.executable, str(ROOT / "scripts/check_reach.py")], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     assert "간격 위반: {'sit': ['R-09'], 'lean': ['R-09'], 'stand': ['R-09'], 'head_forward': ['R-09']}" in out
@@ -76,11 +77,17 @@ def test_check_reach_default_runs_fk_check_and_flags_only_wall():
         assert f"눈–화면 {v} mm" in out, k
 
 
+@pytest.mark.wall_option   # 벽 있는 설치용 옵션(R-09 위반 목록·벽 후퇴 220 mm 가정). 정지 거리·감지 단언은 test_check_paths_stop_distances_without_wall로 분리
 def test_check_paths_recline_retreat_passes_and_wall_listed_unverified():
     out = subprocess.run([sys.executable, str(ROOT / "scripts/check_paths.py")], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     row = next(l for l in out.splitlines() if l.startswith("| recline → retreat"))
     assert row.endswith("통과 |") and "40.0" in row                                 # 승인 순서의 첫 다리는 실제 벽에서도 통과
     assert out.count("위반 R-09") >= 15                                              # 나머지 이동 대부분은 실제 벽(50 mm)에서 위반
     assert "[미검증] 뒷벽 R-09" in out and "벽을 220 mm 뒤로 물린 가정" in out
+
+
+def test_check_paths_stop_distances_without_wall():
+    """벽 없는 전제에서도 유효한 단언: 정지 거리와 감지 0.60 s 미충족 표기."""
+    out = subprocess.run([sys.executable, str(ROOT / "scripts/check_paths.py")], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     assert "현 센서로는 미충족" in out
     assert "가장 빠른 점 0.548 m/s" in out and "164.3 mm(0.6 s)" in out and "273.8 mm(1.0 s)" in out

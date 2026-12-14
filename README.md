@@ -15,6 +15,7 @@
 - D06-2 개념 설계서(5일차): [docs/D06-2_concept.md](docs/D06-2_concept.md)
 - D06-3 기구 설계서(6일차, 2026-12-14 외형 4차로 정렬): [docs/D06-3_mechanism.md](docs/D06-3_mechanism.md)
 - 외형 4차 값 대조표(옛 v3 → 4차, 계산 결과·미검증): [docs/exterior_v4_alignment.md](docs/exterior_v4_alignment.md)
+- 설계 전제(2026-12-14 주인 결정): 뒷벽이 없는 책상을 기본으로 한다. 벽 있는 설치용 시험·계산은 `wall_option` 표시(`uv run --frozen python -m pytest -q -m "not wall_option"`로 벽 없는 전제만 실행). J2 토크는 상용 가스 스프링 2개 + 약 90% 보상 + 정지 1.0 s(D06-3, 부품 규격·가격은 확인 전 추정).
 - D06-4 구동·센서·BOM 설계서(7일차, 확정): [docs/D06-4_drive_sensor_bom_plan.md](docs/D06-4_drive_sensor_bom_plan.md) · 한 장 요약 [docs/D06-4_summary.html](docs/D06-4_summary.html)
 - 판정 시험: [tests/test_judge.py](tests/test_judge.py) (`uv run pytest -q`)
 - 다음 단계(백로그): [D03 맨 아래](docs/D03_requirements.md#다음-단계백로그)
@@ -28,7 +29,7 @@
 <tr><td><code>docs/</code></td><td>산출물 문서 D번호_이름.md(D01_problem.md, D02_charter.md …), 그림 <code>img/</code>, 데모 영상 <code>media/</code></td></tr>
 <tr><td><code>scenes/</code></td><td>MuJoCo 장면 XML (4일차 장면 v0)</td></tr>
 <tr><td><code>models/</code></td><td>모니터암 모델. <b>기준은 외형 4차 <code>monitor_arm_v4.xml</code></b>(구동·균형 스프링·센서 포함), 대조용 외형 전용 모델 <code>monitor_arm_exterior_v4.xml</code>·<code>torque_exterior_v4.xml</code>, 확정 자세·경유·후퇴 <code>exterior_v4/overrides.json</code>. v1·v2·v3은 4차 이전 이력</td></tr>
-<tr><td><code>scripts/</code></td><td>확인 코드: check_scene.py(장면), check_reach.py(닿는지), check_basecam.py(받침 카메라 시야·ToF), check_torque.py(구동 토크·70% 규칙, 다섯 자세), check_torque_paths.py(전환 경로 전체 토크·정지 시간), check_paths.py(전환 간격·일찍 감지), recline_leave.py(기대기에서 떠나는 순서), make_keyframes.py(keyframe 생성), check_webcam.py(옛 웹캠 시야, 4차 장면에는 없음), plot_reach.py·render_scene.py(그림), demo_motion.py(데모), v2_candidates.py(v2 후보 비교)</td></tr>
+<tr><td><code>scripts/</code></td><td>확인 코드: check_scene.py(장면), check_reach.py(닿는지), check_basecam.py(받침 카메라 시야·ToF), check_torque.py(구동 토크·70% 규칙, 다섯 자세), check_torque_paths.py(전환 경로 전체 토크·정지 시간), check_gas_spring.py(J2·J3 상용 가스 스프링 보상 설계·70% 규칙 재계산, 2026-12-14), check_paths.py(전환 간격·일찍 감지), recline_leave.py(기대기에서 떠나는 순서), make_keyframes.py(keyframe 생성), check_webcam.py(옛 웹캠 시야, 4차 장면에는 없음), plot_reach.py·render_scene.py(그림), demo_motion.py(데모), v2_candidates.py(v2 후보 비교)</td></tr>
 <tr><td><code>src/</code></td><td>로봇 프로그램 (04 스테이지부터)</td></tr>
 <tr><td><code>tests/</code></td><td>시험 (3일차 판정 시험부터, 7일차 test_torque.py·test_scene_sensors.py)</td></tr>
 <tr><td><code>logs/</code></td><td>실행 기록, 에이전트 요청 기록</td></tr>
