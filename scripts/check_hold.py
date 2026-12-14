@@ -13,9 +13,10 @@ import mujoco
 import check_torque as ct
 from check_reach import Reach
 
-MODEL = str(ct.ROOT / "models/monitor_arm_v3.xml")
-# 제안 끝 멈춤(rad): 목표 4곳과 head_forward를 덮고 약 0.05~0.1 rad 여유
-STOPS = {1: (0.15, 0.42), 2: (0.42, 1.90), 3: (-1.65, -1.45), 4: (-0.60, 0.22)}
+MODEL = str(ct.ROOT / "models/monitor_arm_v4.xml")
+# 제안 끝 멈춤(rad): 외형 4차 다섯 자세(overrides.json)를 덮고 약 0.1 rad 여유(v3 때와 같은 규칙, 값은 4차 자세로 다시 잡음).
+# 0자세(팔을 곧게 선 기준 자세, J3 0°)는 이 상자 밖이다: 0자세→앉기 전환은 스프링이 받치는 상자 밖에서 시작하므로 전원이 꺼진 채 쉬는 자세로 쓰지 않는다
+STOPS = {1: (-1.56, 0.28), 2: (0.44, 2.39), 3: (-0.21, 1.17), 4: (-1.13, -0.02)}
 LOADS = (0.0, 2.0, 4.5, ct.MAX_KG)
 R_MIN = 0.3     # 가스 스프링 작용점 비율 a/b의 하한(0.05는 사인 곡선에 가까운 비현실 값. J2는 r 0.05~0.5에서 잔여가 같다)
 G2, G3, G5 = np.linspace(*STOPS[1], 7), np.linspace(*STOPS[2], 13), np.linspace(*STOPS[4], 5)
@@ -101,7 +102,7 @@ def stop_torque():
 
 
 def motor_design(kind, j, setting, kg, stop):
-    """목표 4곳에서 모터가 내야 하는 설계 토크."""
+    """목표 5곳에서 모터가 내야 하는 설계 토크."""
     P = ct.poses()
     stiff = m.jnt_stiffness.copy()
     m.jnt_stiffness[:] = 0
@@ -150,7 +151,7 @@ def unpowered_drop(kind, settings, kg, start, secs=6.0, brake=None):
     return (dd.site_xpos[sid][2] - z0) * 1000, (zmin - z0) * 1000, path + [dd.qpos[:6].copy()]
 
 
-_REACH = Reach(ct.ROOT / "models/monitor_arm_v3.xml")
+_REACH = Reach(ct.ROOT / "models/monitor_arm_v4.xml")
 
 
 def clearance(q):
@@ -164,7 +165,7 @@ def clearance(q):
 
 
 def rest_report(kind, settings):
-    """놓은 뒤 6 s 동안(접촉 끔) 지나는 자세의 최소 간격. 2·7 kg, 목표 4곳에서 놓음."""
+    """놓은 뒤 6 s 동안(접촉 끔) 지나는 자세의 최소 간격. 2·7 kg, 목표 5곳에서 놓음."""
     worst = [9e9, 9e9]
     for kg in (2.0, 7.0):
         for start in ct.TARGETS:

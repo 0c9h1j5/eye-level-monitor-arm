@@ -198,7 +198,7 @@ def nlerp(a, b, s):
 
 
 # ---- 중력 보상(피드포워드) ----
-# v3 모델은 gravcomp가 없고 구동기가 position(kp)이라 ctrl = 목표 각도만 주면 중력 때문에 처진다(sit에서 화면이 약 12 mm).
+# v4 모델도 gravcomp가 없고 구동기가 position(kp)이라 ctrl = 목표 각도만 주면 중력 때문에 처진다(sit에서 화면이 약 12 mm).
 # 목표 각도 q에서 정지했을 때의 중력·스프링 토크 τ = qfrc_bias − qfrc_passive를 구해 ctrl = q + τ/kp로 더한다(구동기 한도로 자름).
 # --no-gravity-ff를 주면 이전 동작(ctrl = q)으로 돌려 전후를 비교할 수 있다. 실제 제어(8일차)에서 적분·중력 보상으로 바뀔 임시 방식이다.
 GRAVITY_FF = "--no-gravity-ff" not in sys.argv

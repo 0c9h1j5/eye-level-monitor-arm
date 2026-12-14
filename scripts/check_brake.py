@@ -23,8 +23,8 @@ BRAKE17 = ("NEMA17 브레이크 모터 17HS16-2004D-B025", 0.25, 46.30 - 10.44, 
 STANDALONE23 = ("단품 브레이크 SWB-03(뒷축)", 2.0, 32.67, 0.35, 4.5, "뒷축 있는 모터 가격·단품 질량·전력 확인 필요(질량은 모터 값을 빌림)")
 RATIO, EFF = 20, 0.94
 GEAR_MAX = {1: 30.0, 2: 30.0, 3: 30.0, 4: 30.0, 5: 12.0}      # N·m. EG23-G20 30, EG17-G20 12(판매처 표기)
-BODY = {1: ("j1_link", (0, 0, 0.075)), 2: ("j2_link", (0, 0, 0.45)), 3: ("j3_link", (0, 0, 0.30)),
-        4: ("j4_wrist", (0, 0, 0)), 5: ("j5_wrist", (0, -0.04, 0.06))}   # 그 관절의 모터가 달린 몸과 위치(J1은 고정부라 토크에 영향 없음)
+BODY = {1: ("j1_link", (0, 0, 0.115)), 2: ("j2_link", (0, 0, 0.385)), 3: ("j3_link", (0, 0, 0.302)),
+        4: ("j4_wrist", (0, 0, 0)), 5: ("j5_wrist", (0, -0.04, 0.06))}   # 그 관절의 모터가 달린 몸과 위치(외형 4차 링크 길이: 어깨 0.115·위팔 0.385·아래팔 0.302 m. J1은 고정부라 토크에 영향 없음)
 BASE_USD = (579.71, 646.57)    # D06-4 4절 낮음·높음
 KRW = 1335
 BUDGET_MAN = 80.0
@@ -176,7 +176,7 @@ def main():
     print("  브레이크만으로 서는 시간(전원 차단·비상정지 하드웨어 경로, 최대 각속도에서): " + " · ".join(
         f"{JN[j]} {rr['inertia'][j] * rr['omega'][j] / out_rating(j, bnm) * 1000:.1f} ms" for j in (1, 2, 3, 4)) + f" (유지력 {out_rating(1, bnm):.0f} N·m 한계의 충격 토크, 감속기 허용 30 N·m와 같음: 확인 필요)")
 
-    print("\n== 6. 걸린 채 놓았을 때(구동 끔, 6 s, 목표 4곳에서 놓은 최저 화면 높이 변화 mm / J6 구르는 각 deg) ==")
+    print("\n== 6. 걸린 채 놓았을 때(구동 끔, 6 s, 목표 5곳에서 놓은 최저 화면 높이 변화 mm / J6 구르는 각 deg) ==")
     j25 = {j: out_rating(j, bnm) for j in (1, 2, 3, 4)}
     j26 = {**j25, 5: out_rating(5, BRAKE17[1])}
     for kind in ("coil", "gas"):
@@ -194,7 +194,7 @@ def main():
                 print(f"  {kind} {title} {kg:.0f} kg: " + " · ".join(cells))
     weak = {j: 0.7 * v for j, v in j25.items()}
     s2 = {j: h.setting_for("coil", j, 4.5, "mid") for j in (1, 2)}
-    print(f"  참고: 가운데 조임 7 kg 코일, 유지력을 70%(21 N·m)로 줄이면 최저 {min(h.unpowered_drop('coil', s2, 7.0, st, brake=weak)[1] for st in ct.TARGETS):+.0f} mm(목표 4곳에서 놓으면 21 N·m도 충분했다. 상자 모서리의 27.5 N·m는 이 시험에 없음)")
+    print(f"  참고: 가운데 조임 7 kg 코일, 유지력을 70%(21 N·m)로 줄이면 최저 {min(h.unpowered_drop('coil', s2, 7.0, st, brake=weak)[1] for st in ct.TARGETS):+.0f} mm(목표 5곳에서 놓으면 21 N·m도 충분했다. 상자 모서리의 27.5 N·m는 이 시험에 없음)")
     print("  브레이크가 풀린 채 고장나면(풀린 채 고착·구동기 스위치 단락) '브레이크 없음' 줄과 같다.")
 
 
