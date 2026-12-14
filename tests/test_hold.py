@@ -11,12 +11,15 @@ import check_hold as h   # noqa: E402
 
 
 @pytest.mark.parametrize("kind", ["coil", "gas"])
-def test_max_setting_never_sags(kind):
+def test_max_setting_net_torque_positive_but_arm_still_sags_at_v4(kind):
     s = {j: h.setting_for(kind, j, 7.0, "up") for j in (1, 2)}
     for kg in (0.0, 2.0, 7.0):
         for j in (1, 2):
             assert h.net(kind, j, s[j], kg).min() >= -1e-6
-        assert h.unpowered_drop(kind, s, kg, "sit")[1] > -20
+        # v3와 달리 외형 4차에서는 J2·J3 스프링을 최대로 조여도 전원이 꺼지면 처진다(쓸 수 있는 처짐 한도 -20 mm 밖):
+        # 처짐은 sit에서 약 -70~-133 mm. 이 한계는 숨기지 않고 못 박는다. 이것이 J2·J3 브레이크(확정)를 쓰는 이유다.
+        drop = h.unpowered_drop(kind, s, kg, "sit")[1]
+        assert drop < -20
 
 
 @pytest.mark.parametrize("kind", ["coil", "gas"])

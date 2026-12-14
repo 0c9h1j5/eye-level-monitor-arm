@@ -62,7 +62,7 @@ with mujoco.Renderer(m, H, W) as r:
         write_png(OUT / f"scene_v0_{name}_arm.png", r.render())
         print("저장:", OUT / f"scene_v0_{name}_arm.png")
         m.geom_rgba[WALL, 3] = 1.0
-        if i == 0:  # 앉기 자세의 베이스 카메라 그림(v3 장면. 모니터 위 웹캠은 없다)
+        if i == 0:  # 앉기 자세의 베이스 카메라 그림(외형 4차 장면. 카메라는 cam_base·cam_monitor 2대)
             r.update_scene(d, camera="cam_base", scene_option=opt)
             write_png(OUT / "scene_v0_cam_base.png", r.render())
             print("저장:", OUT / "scene_v0_cam_base.png")

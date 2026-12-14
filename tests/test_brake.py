@@ -28,21 +28,24 @@ def test_braked_arm_does_not_sag(kind, kgset, kg):
     assert worst(kind, kgset, kg, None) < -100.0            # 브레이크가 풀린 채 고장나면 처짐은 그대로
 
 
-def test_coil_fails_70_percent_rule_on_j2_but_gas_passes():
+def test_j2_fails_70_percent_rule_with_both_coil_and_gas_at_v4():
+    """외형 4차 자세·관성에서는 J2가 코일·가스 어느 쪽도 규칙(21.0 N·m)을 못 맞춘다(v3에서는 가스가 통과했다).
+    통과하려면 D06-4가 가정한 이상적 중력 보상 90% 이상이 필요하다(check_torque_paths.py, 설계하지 않은 가정). 이 시험은 그 사실을 못 박는다."""
     req = b.required()[1]
     rule = b.ct.RULE * b.out_rating(1, 2.0)
     assert req["균형 맞춘 뒤(코일)"] * b.ct.MARGIN > rule
-    assert req["균형 맞춘 뒤(가스)"] * b.ct.MARGIN <= rule
-    assert req["맞추기 전 가운데 조임(코일)"] * b.ct.MARGIN > rule   # 설치할 때(가운데 조임·7 kg)는 규칙 밖
+    assert req["균형 맞춘 뒤(가스)"] * b.ct.MARGIN > rule
+    assert req["균형 맞춘 뒤(가스)"] > req["균형 맞춘 뒤(코일)"]          # 가스 근사 모델이 코일보다 나쁘다(v4 기대기 자세)
+    assert req["맞추기 전 가운데 조임(코일)"] * b.ct.MARGIN > rule
 
 
 def test_brake_mass_keeps_j3_within_rule_for_j2_to_j5():
     lim = b.ct.RULE * b.ct.available(b.ct.NEMA23_EG23)
     base = b.design({})["design"][2]
     j25 = b.design({j: b.BRAKE23[3] for j in (1, 2, 3, 4)})["design"][2]
-    assert base == pytest.approx(7.55, abs=0.05)
+    assert base == pytest.approx(19.18, abs=0.05)
     assert base < j25 <= lim
-    assert b.max_extra([3, 4]) == pytest.approx(1.0, abs=1e-3)  # 탐색 상한 1 kg까지 한도에 안 닿는다(0.12 s에서는 약 0.58 kg)
+    assert b.max_extra([3, 4]) == pytest.approx(0.52, abs=0.01)   # v4에서 J3은 브레이크 질량을 약 0.52 kg까지만 더 견딘다(0.35 kg 브레이크는 안)
 
 
 def test_budget_overrun_with_brake_motors():
