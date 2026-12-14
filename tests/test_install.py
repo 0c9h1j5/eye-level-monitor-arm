@@ -1,4 +1,4 @@
-"""설치 순서(전원 먼저 → 모니터 → 나사 균형)와 J2·J3 브레이크 + J2 가스 스프링 구성의 회귀 시험. scripts/check_install.py."""
+"""설치 물리 값(2026-12-14 9단계 개편 뒤에도 sit 설치·모니터 감지·균형 계산은 같다; 앞 표현 "전원 먼저 → 모니터 → 나사 균형")과 J2·J3 브레이크 + J2 가스 스프링 구성의 회귀 시험. scripts/check_install.py."""
 import sys
 from pathlib import Path
 
