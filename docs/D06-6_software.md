@@ -1,6 +1,6 @@
 # D06-6 소프트웨어 구조 — 눈높이 자동 모니터암
 
-D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.6
+D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.7
 
 9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.8 · D06 v0.9 · D06-5 v1.4. `src/`의 틀은 이 표대로 만들었고 본문은 `raise NotImplementedError`다(`judge.py`, `motion.time_profile`, `fsm.py`의 기대기 출발 순서 전이는 구현).
 
@@ -35,9 +35,9 @@ flowchart LR
 | 위치 | 모듈 | 이유 |
 |---|---|---|
 | 팔 제어 보드(ESP32-S3) | fsm, motion(명령), safety, install | PC가 꺼져도 정지·유지가 되어야 한다 |
-| PC(USB 하나: 팔 + 웹캠) | perception, posture, notify, logger, judge, target·ik·경로 계산 | 카메라 인식과 계산량, 팝업 |
+| PC(USB 하나: 팔 + 카메라 2대) | perception, posture, notify, logger, judge, target·ik·경로 계산 | 카메라 인식과 계산량, 팝업 |
 
-시뮬레이션에서는 모두 한 프로세스에서 돌고, USB 끊김은 `link_ok` 입력으로 흉내 낸다. USB 한 가닥으로 팔 보드와 웹캠을 함께 쓰려면 받침에 USB 허브가 필요하다(BOM에 없음, 확인 필요).
+시뮬레이션에서는 모두 한 프로세스에서 돌고, USB 끊김은 `link_ok` 입력으로 흉내 낸다. USB 한 가닥으로 팔 보드와 카메라(받침·모니터 위 2대)를 함께 쓰려면 받침에 USB 허브가 필요하다(BOM에 없음, 확인 필요).
 
 ## 모듈 표
 
@@ -97,5 +97,6 @@ flowchart LR
 - v1.2: `gap_violation`에 직전 간격·시간, `balance_advice`에 `left_stop`을 더했다. `link_alive`의 제한 시간은 0.8 s(R-18)다(2026-12-09).
 - v1.3: `brake_command`·`brake_holds`를 더했다(브레이크 제안, 주인 확정 전). 이 둘은 확정 전이라 시험 U-19·U-20도 제안이다.
 - v1.4: 2026-12-09(280번 주인 결정). `monitor_state`·`install_limits`·`install_pinch`를 더하고 `balance_advice`에서 `left_stop`을 뺐다(출고 최대 조임 철회). `brake_command`·`brake_holds`는 J2·J3 2개로 확정. `Observation`에 `monitor`·`pinched`, `Command`에 `torque_limit`을 더했다. 함수 28 → 31개.
-- v1.6: 2026-12-11. `time_profile`을 더했다(함수 31 → 32개). 앞의 "4.0 s minimum jerk"에서 달라진 점: lean으로 가는 길 3개(sit·recline·stand → lean)는 같은 관절 직선 길을 벽 감속 시간 계획으로 간다(3.0~3.97 s, 가속 0.83~1.6 /s² 계단, jerk 제한 없음). 수치와 한계는 D06-5. 이 계획은 길 전체 뒷벽 간격이 필요하므로 이동 전에 PC가 계산한다. `Fsm`에 S10 후퇴, `Observation.at_recline`, `Command.action="retreat"`를 더했다.
+- v1.6: 2026-12-11. `time_profile`을 더했다(함수 31 → 32개). 앞의 "4.0 s minimum jerk"에서 달라진 점: lean으로 가는 길 3개(sit·recline·stand → lean)는 같은 관절 직선 길을 벽 감속 시간 계획으로 간다(3.0~3.97 s, 가속 0.83~1.6 /s² 계단, jerk 제한 없음). **(2026-12-14 외형 4차: 벽을 220 mm 물린 가정에서 lean → recline 하나만 2.68 s, 실제 벽 50 mm에서는 계획이 거절됨. D06-5)** 수치와 한계는 D06-5. 이 계획은 길 전체 뒷벽 간격이 필요하므로 이동 전에 PC가 계산한다. `Fsm`에 S10 후퇴, `Observation.at_recline`, `Command.action="retreat"`를 더했다.
 - v1.5: 2026-12-11. `gap_violation` 0.16 → 0.60 s, `link_alive` 제한 시간 0.8 → 0.4 s(위 v1.2 줄은 당시 값).
+- v1.7: 2026-12-14 외형 4차 정렬. 웹캠을 카메라 2대로, 벽 감속 시간 계획 값을 4차 값으로 고쳤다.
