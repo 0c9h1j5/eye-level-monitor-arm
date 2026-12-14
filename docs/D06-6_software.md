@@ -1,6 +1,6 @@
 # D06-6 소프트웨어 구조 — 눈높이 자동 모니터암
 
-D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.7
+D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.8
 
 9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.8 · D06 v0.9 · D06-5 v1.4. `src/`의 틀은 이 표대로 만들었고 본문은 `raise NotImplementedError`다(`judge.py`, `motion.time_profile`, `fsm.py`의 기대기 출발 순서 전이는 구현).
 
@@ -51,7 +51,7 @@ flowchart LR
 | 목표 | `target.py` · `screen_target(eye, gaze, distance)` | 눈 위치, 시선 방향, 눈–화면 거리 → (화면 가운데 위치, 회전행렬 3×3) | m | R-01, R-02, R-14, D03 ② |
 | 역기구학 | `ik.py` · `solve(model, data, position, rotation, q0)` | 화면 목표, 시작 관절각 → 관절각 6개 또는 해 없음 | m → rad | D06-3 |
 | 이동 | `motion.py` · `plan_move(model, data, q_from, eye, gaze)` | 현재 관절각, 눈, 시선 → 목표 관절각과 결과(ok·해 없음·토크 초과·길 막힘·거리 줄임) | m, rad | D06-5 TR-21·22·25, R-08~R-10, R-13 |
-| 이동 | `motion.py` · `time_profile(s_grid, wall_gap)` | 길의 진행률 격자와 뒷벽 간격 → (시각, 진행률). 4.0 s minimum jerk, 일찍 감지에 걸리는 길만 벽 감속(4.0 s 안에 안 되면 오류) | m, s | R-03, R-09, D06-5 |
+| 이동 | `motion.py` · `time_profile(s_grid, wall_gap)` | 길의 진행률 격자와 뒷벽 간격 → (시각, 진행률). 4.0 s minimum jerk, 일찍 감지에 걸리는 길만 벽 감속(4.0 s 안에 안 되면 오류). 2026-12-14 주인 결정: 벽 없는 책상이 기본 전제라 벽 감속은 벽을 둔 설치(옵션)에서만 쓴다 | m, s | R-03, R-09, D06-5 |
 | 이동 | `motion.py` · `joint_command(model, data, q_from, q_goal, t)` | 이동 시작·목표, 경과 시간 → data.ctrl(`time_profile`의 시간 계획 + 중력 보상 + 남은 오차 적분) | rad, s | R-03, D08-D09 기획안 5절 |
 | 이동 | `motion.py` · `alignment_error(model, data, eye, gaze)` | 장면 상태 → (눈–화면 거리 m, 기준선 오차 mm, 화면 면 오차 deg) | m, mm, deg | R-01, R-02, R-14 |
 | 설치·균형 | `install.py` · `estimate_mass(model, data, torque_estimate)` | 토크 추정 6개, 지금 자세 → 모니터 무게 추정(J4·J5) | N·m → kg | D06-5 S0, R-15·R-16 |
@@ -63,7 +63,7 @@ flowchart LR
 | 설치·균형 | `install.py` · `brake_holds(model, data, q_encoder_before, q_encoder_after, limit_rad)` | 걸린 뒤 모터 전류를 줄이기 전후 엔코더 → J2·J3 브레이크가 버티는가(확정) | rad | R-19, D08 H-16 |
 | 안전 | `safety.py` · `clearances(model, data)` | 장면 상태 → 물건·책상, 뒷벽, 사람 최단 거리 | m | R-08~R-10, D08 |
 | 안전 | `safety.py` · `path_clearances(model, data, q_from, q_to)` | 길의 시작·끝 관절각 → 길 전체 최소 간격 | rad → m | D06-5 경로 표 |
-| 안전 | `safety.py` · `gap_violation(clearance, previous, dt)` | 지금·직전 간격, 그 사이 시간 → 간격 − 다가가는 속도 × 0.60 s가 뒷벽 30 mm·사람 50 mm 미만 | m, s | R-09, R-10, D06-5 |
+| 안전 | `safety.py` · `gap_violation(clearance, previous, dt)` | 지금·직전 간격, 그 사이 시간 → 간격 − 다가가는 속도 × 0.60 s가 사람 50 mm(벽을 둔 설치 옵션에서는 뒷벽 30 mm도) 미만 | m, s | R-09, R-10, D06-5 |
 | 안전 | `safety.py` · `encoder_fault(q_command, q_encoder, limit_rad)` | 명령 관절각, 엔코더 값, 임계(확인 필요) → 고장 | rad | D08 H-05 |
 | 안전 | `safety.py` · `link_alive(last_heartbeat_s, t, timeout_s)` | PC 신호를 마지막으로 받은 시각 → 연결 정상인가 | s | R-18, D06-5 S6 |
 | 안전 | `safety.py` · `hold_command(model, data)` | 지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음) | rad | R-11 |
@@ -100,3 +100,4 @@ flowchart LR
 - v1.6: 2026-12-11. `time_profile`을 더했다(함수 31 → 32개). 앞의 "4.0 s minimum jerk"에서 달라진 점: lean으로 가는 길 3개(sit·recline·stand → lean)는 같은 관절 직선 길을 벽 감속 시간 계획으로 간다(3.0~3.97 s, 가속 0.83~1.6 /s² 계단, jerk 제한 없음). **(2026-12-14 외형 4차: 벽을 220 mm 물린 가정에서 lean → recline 하나만 2.68 s, 실제 벽 50 mm에서는 계획이 거절됨. D06-5)** 수치와 한계는 D06-5. 이 계획은 길 전체 뒷벽 간격이 필요하므로 이동 전에 PC가 계산한다. `Fsm`에 S10 후퇴, `Observation.at_recline`, `Command.action="retreat"`를 더했다.
 - v1.5: 2026-12-11. `gap_violation` 0.16 → 0.60 s, `link_alive` 제한 시간 0.8 → 0.4 s(위 v1.2 줄은 당시 값).
 - v1.7: 2026-12-14 외형 4차 정렬. 웹캠을 카메라 2대로, 벽 감속 시간 계획 값을 4차 값으로 고쳤다.
+- v1.8: 2026-12-14 주인 결정(벽 없음 가정). `time_profile`·`gap_violation` 설명을 벽 있는 설치 옵션으로 고쳤다. 코드는 그대로.

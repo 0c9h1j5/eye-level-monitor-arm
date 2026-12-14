@@ -1,4 +1,5 @@
-"""벽 가까이에서 속도를 낮추는 시간 계획(motion.time_profile) (D06-5, R-03·R-09). 외형 4차(v4)로 다시 씀.
+"""[wall_option: 벽 있는 설치용 옵션(2026-12-14 주인 결정: 기본 전제는 벽 없는 책상). 아래 벽 감속 시험은 벽을 둘 때만 의미가 있고 기본 실행에는 그대로 들어 있다. time_profile 자체(거절 시험)는 벽과 무관]
+벽 가까이에서 속도를 낮추는 시간 계획(motion.time_profile) (D06-5, R-03·R-09). 외형 4차(v4)로 다시 씀.
 
 v4 팔은 책상 뒤로 171~251 mm 나와 D03 ②의 벽(책상 뒤 50 mm)과 겹친다(check_paths.py의 R-09 열). 그래서 시간 계획 시험은
 "벽을 SETBACK(220 mm) 뒤로 물린 가정"의 간격에서 한다. 이 가정은 미검증이다(요구 변경 안건). 실제 벽에서는 time_profile이 계획을 거절한다(아래 시험)."""
@@ -48,6 +49,7 @@ def plans(reach):
     return out
 
 
+@pytest.mark.wall_option
 def test_real_wall_is_infeasible_at_v4(reach):
     """실제 벽(책상 뒤 50 mm)에서는 길에 R-09 여유가 없어 계획을 거절한다. 위반 값을 숨기지 않는다."""
     gap = wall_gap(reach, "lean", "recline")
@@ -56,6 +58,7 @@ def test_real_wall_is_infeasible_at_v4(reach):
         motion.time_profile(S, gap)
 
 
+@pytest.mark.wall_option
 def test_wall_slowdown_only_on_lean_to_recline_at_v4(reach, plans):
     gap, t, s = plans["lean", "recline"]
     assert 2.0 < t[-1] < 4.0                   # 벽 감속으로 4.0 s보다 빠르게 끝난다(2.68 s): 조금 가다 서는 일 없이 4.0 s 안
@@ -64,6 +67,7 @@ def test_wall_slowdown_only_on_lean_to_recline_at_v4(reach, plans):
         assert tt[-1] == pytest.approx(4.0), (a, b)
 
 
+@pytest.mark.wall_option
 @pytest.mark.parametrize("ab", SLOW)
 def test_slow_move_fits_4s_without_false_stop(plans, ab):
     gap, t, s = plans[ab]
@@ -74,6 +78,7 @@ def test_slow_move_fits_4s_without_false_stop(plans, ab):
     assert pred.min() >= 0.030
 
 
+@pytest.mark.wall_option
 @pytest.mark.parametrize("ab", SLOW)
 def test_slow_move_starts_and_ends_at_rest_within_speed_and_accel(plans, ab):
     _, t, s = plans[ab]
@@ -84,6 +89,7 @@ def test_slow_move_starts_and_ends_at_rest_within_speed_and_accel(plans, ab):
     assert np.abs(acc).max() <= 1.6 + 1e-3
 
 
+@pytest.mark.wall_option
 @pytest.mark.parametrize("ab", SLOW)
 def test_slow_move_torque_at_v4(plans, ab):
     """계획한 길 위의 실제 구동 토크(7 kg, 조절한 스프링). v4에서 J1·J3~J6은 부품 70% 한도·모델 한도 안이고,
@@ -115,6 +121,7 @@ def test_slow_move_torque_at_v4(plans, ab):
     assert np.all(top[[0, 2, 3, 4, 5]] <= res["forcerange"][[0, 2, 3, 4, 5]] + 1e-9)
 
 
+@pytest.mark.wall_option
 def test_path_that_already_passes_keeps_minimum_jerk(reach):
     t, s = motion.time_profile(S, wall_gap(reach, "lean", "sit") + SETBACK)
     u = t / 4.0

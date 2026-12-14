@@ -1,6 +1,6 @@
 # D07 장면 구성표 — 눈높이 자동 모니터암
 
-D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 초안 · v0.8 · 파일 scenes/desk.xml
+D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 초안 · v0.9 · 파일 scenes/desk.xml
 
 장면 v0은 움직임 없이 무대만 놓는다. 사람을 따라 움직이기, 인식, 안전 감시 같은 동작 코드는 04 Development 단계부터 만든다.
 
@@ -8,7 +8,7 @@ D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 초안
 
 - 원점은 책상 가운데 바로 아래 바닥이다. 바닥 z = 0, 책상면 z = 0.72 m. D03의 "높이 0 = 책상면"은 장면의 z = 0.72 m다.
 - +x는 사용자 기준 오른쪽, +y는 사용자에게서 화면·벽 쪽(D03의 "앞"), +z는 위다.
-- 책상 뒤 끝은 y = +0.35 m, 앞 끝은 y = -0.35 m다. 상판(두께 30 mm) 가운데는 z = 0.705 m다. 뒷벽 앞면은 y = +0.40 m(책상 뒤 끝에서 50 mm), 뒷벽(두께 50 mm) 가운데는 y = 0.425 m다.
+- 책상 뒤 끝은 y = +0.35 m, 앞 끝은 y = -0.35 m다. 상판(두께 30 mm) 가운데는 z = 0.705 m다. 뒷벽 앞면은 y = +0.40 m(책상 뒤 끝에서 50 mm), 뒷벽(두께 50 mm) 가운데는 y = 0.425 m다. **2026-12-14 주인 결정: 벽 없는 책상이 기본 전제**라 이 벽은 벽 있는 설치(옵션) 계산용으로만 장면에 남겨 두었다(접촉은 꺼 두고 거리만 잰다).
 - 시간 간격(timestep)은 0.002 s다. 500걸음이 1초다.
 
 ## 구성표
@@ -17,7 +17,7 @@ D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 초안
 <tr><th width="150" align="left">항목</th><th width="730" align="left">내용</th></tr>
 <tr><td>로봇 모델</td><td>기준 모델은 <b>외형 4차(exterior v4, 2026-12-11 주인 확정)</b>다(<code>models/monitor_arm_v4.xml</code>, 6축 모니터암: 수직 다관절, 윗팔 385 mm · 아래팔 302 mm · 어깨(J1→J2 축) 0.195 m). 받침 280 mm(클램프 판 포함)가 책상 뒤 가장자리에 물리고 뒤판 바깥면은 y 0.360(책상 뒤끝 0.350)이다. J1 축은 x = 0, y = 0.174, 높이 책상면 위 z = 0.72 m다. 맨 위 몸체 이름 <code>arm_base</code>, 관절 j1~j6에 위치 구동기 6개를 달고 손끝에 모니터를 단다. <b>장면 파일 <code>scenes/desk.xml</code>이 이 4차 모델을 <code>../models/monitor_arm_v4.xml</code>로 불러온다</b>. 모델에는 중력(gravcomp 없음)·균형 스프링 등가(J2·J3)·구동기 한도·센서가 들어 있다(<code>docs/D06-4_drive_sensor_bom_plan.md</code>). 외형 전용 대조 모델 <code>models/monitor_arm_exterior_v4.xml</code>은 같은 기구학이다(시험이 비교). 이유와 값 대조는 <code>docs/D06-3_mechanism.md</code>·<code>docs/exterior_v4_alignment.md</code></td></tr>
 <tr><td>작업 물체</td><td>27인치 모니터 1대: 몸체 이름 <code>monitor</code>(<code>monitor_mount</code> 아래), 충돌 형상은 4차 외형 패널 <code>mm_panel</code>(상자 반크기 0.306 × 0.007 × 0.177 m, 즉 612 × 14 × 354 mm)과 뒤 혹 <code>mm_hump</code>(반크기 0.17 × 0.021 × 0.115 m), 5.0 kg(2~7 kg 바꿔 시험, D03 R-15) + 상단 카메라 0.06 kg. 표시점: 화면 가운데(<code>monitor_screen_center</code>), 몸체 모서리 4개(<code>monitor_corner_*</code>)</td></tr>
-<tr><td>고정물</td><td>책상 1.50 × 0.70 m, 상판 두께 30 mm. 의자 1(앉는 면 높이 0.45 m. 의자 본체 <code>chair</code>와 등받이 <code>chair_back</code>이 각각 mocap 몸체라 서기 자세에서 의자를 뒤로 빼고 등받이를 바로·기울임 두 자세로 둔다). 뒷벽 <code>wall_back</code>(몸체, 두께 50 mm 상자 geom, 앞면 y 0.40으로 책상 뒤 끝 y 0.35에서 50 mm). <b>외형 4차 팔은 책상 뒤 가장자리 뒤로 171~251 mm 나와 이 벽 안으로 들어간다</b>(D03 R-09 위반, <code>wall_back_geom</code>은 접촉 없이 거리만 잰다: 접촉을 켜면 keyframe이 벽과 겹쳐 시작한다). C클램프: 4차 받침(280 mm, 뒤판 바깥면 y 0.360)이 책상 뒤 끝에 물린다. J1(받침 축) 위치는 책상 가운데 x 0, y +0.174 m(+y가 벽 쪽), 높이 책상면 위 z 0.72 m다. 옛 v3의 클램프 표시(<code>clamp_mark</code>·<code>clamp_site</code>, x -0.45)는 없앴다.</td></tr>
+<tr><td>고정물</td><td>책상 1.50 × 0.70 m, 상판 두께 30 mm. 의자 1(앉는 면 높이 0.45 m. 의자 본체 <code>chair</code>와 등받이 <code>chair_back</code>이 각각 mocap 몸체라 서기 자세에서 의자를 뒤로 빼고 등받이를 바로·기울임 두 자세로 둔다). 뒷벽 <code>wall_back</code>(몸체, 두께 50 mm 상자 geom, 앞면 y 0.40으로 책상 뒤 끝 y 0.35에서 50 mm). <b>외형 4차 팔은 책상 뒤 가장자리 뒤로 171~251 mm 나와 이 벽 안으로 들어간다</b>(벽 없는 책상이 기본 전제라 기본 설치에서는 문제가 없고, 벽을 이 위치에 두면 D03 R-09 위반, <code>wall_back_geom</code>은 접촉 없이 거리만 잰다: 접촉을 켜면 keyframe이 벽과 겹쳐 시작한다). C클램프: 4차 받침(280 mm, 뒤판 바깥면 y 0.360)이 책상 뒤 끝에 물린다. J1(받침 축) 위치는 책상 가운데 x 0, y +0.174 m(+y가 벽 쪽), 높이 책상면 위 z 0.72 m다. 옛 v3의 클램프 표시(<code>clamp_mark</code>·<code>clamp_site</code>, x -0.45)는 없앴다.</td></tr>
 <tr><td>책상 위 물건</td><td>아래 표. 4개 모두 <code>freejoint</code>를 가진 몸체이고, geom 가운데는 물건 바닥에서 반높이 위(예: 머그 가운데 z = 0.72 + 0.06 = 0.78 m)</td></tr>
 <tr><td>사람 대역</td><td>사람 대역은 1명이고 mocap 몸체 4개로 이뤄진다: <code>person_user</code>(골반·몸통·위팔·아래팔·손), <code>person_user_head</code>(머리·목·눈. 몸통과 따로 움직여 고개만 내미는 자세도 만든다), <code>person_user_thigh</code>(허벅지), <code>person_user_shin</code>(정강이·발. 서기 자세에서 다리를 곧게 펴려고 따로 둔 D07 밖 보조 몸체). 표시점 <code>user_eye</code>(두 눈 가운데, 머리에), <code>user_shoulder_l</code>·<code>user_shoulder_r</code>(몸통에). 장면 전체의 mocap 몸체는 의자 둘을 합해 6개다(keyframe <code>mpos</code>·<code>mquat</code> 순서: <code>chair</code>, <code>chair_back</code>, <code>person_user</code>, <code>person_user_head</code>, <code>person_user_thigh</code>, <code>person_user_shin</code>). R-10 사람 몸 범위는 <code>person_user</code>와 <code>person_user_head</code> 둘이다(머리·몸·팔·손). 다리는 책상 아래라 뺀다(<code>check_scene.py</code>·<code>check_reach.py</code>가 같은 값을 쓴다)</td></tr>
 <tr><td>충돌 설정</td><td>접촉은 contype·conaffinity 비트로 가른다(두 geom의 <code>contype &amp; conaffinity</code>를 서로 맞대 0이 아니면 접촉). 월드(책상·물건·뒷벽·의자·바닥)는 기본값 1/1, 모니터암·모니터는 contype 2 / conaffinity 5(월드 1과 사람 4에 부딪히고 팔끼리는 안 부딪힘), 사람 몸 geom은 contype 4 / conaffinity 0(모니터암·모니터에만 접촉이 잡히고 책상·벽·물건·의자와는 안 부딪힘). 눈·눈동자·화면 면·표시용 geom은 접촉 없음(0/0). 접촉이 없는 간격 위반(예: 뒷벽 20 mm)은 접촉이 아니라 최단 거리로 잰다(D06 인터페이스 ⑥·⑧)</td></tr>
@@ -103,3 +103,4 @@ Blender 재렌더(팔 관절·기둥·ToF 광선·스프링 고리·사람 몸 �
 - 2026-12-03 v0.6 목표 정의: 시선이 위로 향할 때(기대기)만 시선 기준으로 하고, 수평이거나 아래로 향하는 자세(앉기·서기·숙이기)는 수평 기준으로 되돌렸다. 지운 문장: "자세별 맞춤 목표는 시선 방향 기준이다"(모든 자세에 적용되던 표현).
 - 2026-12-07 v0.7 (D06-4 PR-B·C): 로봇 모델 줄을 "장면이 v3를 불러온다"로 고치고(x -0.45, 손목 뒤 56 mm), 클램프 표시를 x -0.25 → -0.45로 옮겼다. 센서 줄의 모니터 위 웹캠(`cam_webcam`)을 지우고 베이스 카메라·ToF 2개·엔코더·토크 추정으로 바꿨다. keyframe 관절각은 v3 해(lean·head_forward는 간격을 지키는 최대 거리 해, head_forward는 J2 토크 한도 안의 J1 +1.72 rad 해)다. 지운 문장: "장면 파일은 아직 4일차의 V3 원본을 불러온다", "cam_webcam: 모니터 화면 밖 … 12° 아래로 숙인다", 앉기 자세 웹캠 그림.
 - 2026-12-14 외형 4차 정렬(주인 지시): 로봇 모델 줄을 v3(윗팔 450·아래팔 300, x -0.45)에서 외형 4차(385·302, J1 (0, 0.174, 0.72), 받침 280 mm)로, 작업 물체 줄을 4차 충돌 형상으로, 고정물 줄의 클램프 표시를 없애고 뒷벽 R-09 비호환을, 센서 줄을 카메라 2대(받침 위 15°·110°, 모니터 아래 7°·78°×50°)로, 자세 표를 4차 눈 위치·눈–화면 거리(530/516/580/599/507 mm)·기대기 32°로 고쳤다. 지운 문장: "클램프(베이스 축)는 책상 뒤 끝에서 80 mm 안쪽, x = -0.45 m", "베이스 카메라 cam_base: 팔 받침 옆(x -0.15 m)의 짧은 기둥(높이 0.15 m) 위 … fovy 75° … 최소 여유 +17.7°", 기대기 눈 (-0.62, 0.99)·뒤로 14°.
+- 2026-12-14 v0.9 주인 결정(벽 없음 가정): 뒷벽을 "벽 있는 설치 옵션용, 기본 전제는 벽 없음"으로 표시했다. 장면 파일은 그대로다.

@@ -117,15 +117,23 @@ def test_static_torque_within_actuator_limit_all_keys(model, key, kg):
     assert np.all(ratio < 1.0), (key, kg, np.round(ratio, 2))
 
 
+@pytest.mark.wall_option   # 벽 있는 설치용 옵션: 책상 뒤 50 mm 벽을 두면 R-09 위반(-112.4 mm). 기본 전제는 벽 없는 책상
+def test_head_forward_wall_gap_if_wall_installed():
+    import check_reach as cr
+    R = cr.Reach(str(ROOT / "models/monitor_arm_v4.xml"))
+    q = np.array(json.load(open(ROOT / "models/exterior_v4/overrides.json"))["pose_q_rad"]["head_forward"])
+    R.set_person("head_forward")
+    assert R.clearances(q)["R-09"] == pytest.approx(-0.1124, abs=0.002)
+
+
 def test_head_forward_keeps_clearances_and_distance():
-    """head_forward 확정 자세는 R-08(물건)·R-10(사람)·겹침을 지킨다. R-09 뒷벽은 v4와 D03 ②가 안 맞아 위반(-112.4 mm 근방)이며 못 박는다."""
+    """head_forward 확정 자세는 R-08(물건)·R-10(사람)·겹침을 지키고 눈–화면 507 mm다(벽과 무관)."""
     import check_reach as cr
     R = cr.Reach(str(ROOT / "models/monitor_arm_v4.xml"))
     q = np.array(json.load(open(ROOT / "models/exterior_v4/overrides.json"))["pose_q_rad"]["head_forward"])
     eye = R.set_person("head_forward")
     c = R.clearances(q)
     assert c["R-08"] >= cr.LIMITS["R-08"] and c["R-10"] >= cr.LIMITS["R-10"] and c["겹침"] >= 0
-    assert c["R-09"] == pytest.approx(-0.1124, abs=0.002)
     d = R.d
     d.qpos[:6] = q
     mujoco.mj_forward(R.m, d)
