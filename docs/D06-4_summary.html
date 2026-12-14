@@ -21,49 +21,50 @@ figcaption{margin-top:6px} small{color:var(--mut)}
 @media(max-width:700px){figure img{width:100%;margin-bottom:6px}}
 </style></head><body><main>
 <h1>D06-4 구동·센서·BOM — 한 장 요약</h1>
-<p class="sub">눈높이 자동 모니터암 · 2026-12-11 갱신(7 kg·계산 정지 0.6 s, 버튼 요구 1 s 안 · 외형 변경 전 v3 치수) · 상태: 로컬 구현 완료(PR-A·B·C, 미병합) · 상세: <a href="D06-4_drive_sensor_bom_plan.md">D06-4_drive_sensor_bom_plan.md</a></p>
+<p class="sub">눈높이 자동 모니터암 · 2026-12-14 외형 4차 정렬(7 kg·계산 정지 0.6 s, 버튼 요구 1 s 안 · 윗팔 385·아래팔 302 mm · 값 대조 <a href="exterior_v4_alignment.md">exterior_v4_alignment.md</a>) · 상태: 로컬 구현 완료(PR-A·B·C, 미병합) · 상세: <a href="D06-4_drive_sensor_bom_plan.md">D06-4_drive_sensor_bom_plan.md</a></p>
 
 <div class="cards">
-<div class="card">토크 규칙(70%)<b class="n ok">6축 모두 통과</b>가장 빠듯한 J4 <b>47%</b> · 안전여유 1.35 · 모니터 7 kg · 정지 0.6 s</div>
+<div class="card">토크 규칙(70%)<b class="n warn">J2 실패 198%</b>J3 91%·나머지 통과. 이상적 보상 90% + 정지 1.0 s면 J2 70%(보상 기구 미설계, 열린 결정) · 안전여유 1.35 · 7 kg</div>
 <div class="card">부품비<b class="n ok">77.4만 원</b>목표 80만 이하. 판매처 최저가 조합 전제(가장 비싼 조합 86.3만) · 총액 85~95만은 구조 등 가격 <span class="warn">확인 필요</span></div>
-<div class="card">전원<b class="n ok">104 W / 154.8 W</b>최악 추정 67%(LRS-150-24). 구동기 효율·정지 전류는 <span class="warn">확인 필요</span></div>
-<div class="card">센서 시야<b class="n ok">가려짐 0점</b>5자세 눈·어깨 보임, 최소 여유 +17.7° · 시험 51개 통과</div>
+<div class="card">전원<b class="n ok">145 W / 154.8 W</b>최악 추정 93%(LRS-150-24). 구동기 효율·정지 전류는 <span class="warn">확인 필요</span></div>
+<div class="card">센서 시야<b class="n warn">서기 눈 시야 밖 -1.1°</b>받침 카메라(위 15°·110°)는 4자세에서 눈·어깨 보임(최소 +12.6°), 서기는 모니터 카메라(아래 7°) 몫 · 시험 121개 통과</div>
 </div>
 
-<h2>자세 5개 렌더 (Blender)</h2>
+<h2>자세 5개 렌더 (Blender, 옛 v3 시점)</h2>
+<p><b class="warn">미갱신</b>: 아래 그림·캡션(0.600 m, 기둥 카메라 등)은 외형 변경 전 v3 모델 기준이다. 최종 설계는 외형 4차(눈–화면 530/516/580/599/507 mm, 카메라 2대)이고 4차 Blender 장면은 다시 내보내지 않았다(<code>exterior_v4_alignment.md</code> §7).</p>
 <p class="legend"><span><i class="sw" style="background:#f2731a"></i>주황 고리 = J2·J3 조절형 균형 스프링 등가</span><span><i class="sw" style="background:#0d8c99"></i>청록 = 베이스 카메라 원뿔·기둥·ToF 받침</span><span><i class="sw" style="background:#19d4f0"></i>하늘색 선 = 벽 ToF 광선</span><span><i class="sw" style="background:#f0d21a"></i>노란 선 = 물건 ToF 광선</span><span><i class="sw" style="background:#8fb6d8"></i>반투명 파랑 = 사람 몸 전체(머리·몸통·팔·다리)</span></p>
 <figure><a href="img/blender_v3_sit_persp.png"><img src="img/blender_v3_sit_persp.png" alt="sit 비스듬히" loading="lazy"></a><a href="img/blender_v3_sit_close.png"><img src="img/blender_v3_sit_close.png" alt="sit 가까이" loading="lazy"></a><figcaption><b>1. sit</b> (앉기) — 0.600 m · 수평 기준 · 닿음<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_sit_side.png">옆</a></small></figcaption></figure><figure><a href="img/blender_v3_lean_persp.png"><img src="img/blender_v3_lean_persp.png" alt="lean 비스듬히" loading="lazy"></a><a href="img/blender_v3_lean_close.png"><img src="img/blender_v3_lean_close.png" alt="lean 가까이" loading="lazy"></a><figcaption><b>2. lean</b> (숙이기) — 0.505 m · R-09 31.3 mm (간격 지키는 최대 거리)<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_lean_side.png">옆</a></small></figcaption></figure><figure><a href="img/blender_v3_recline_persp.png"><img src="img/blender_v3_recline_persp.png" alt="recline 비스듬히" loading="lazy"></a><a href="img/blender_v3_recline_close.png"><img src="img/blender_v3_recline_close.png" alt="recline 가까이" loading="lazy"></a><figcaption><b>3. recline</b> (기대기) — 0.600 m · 시선 기준 +14° · 닿음<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_recline_side.png">옆</a></small></figcaption></figure><figure><a href="img/blender_v3_stand_persp.png"><img src="img/blender_v3_stand_persp.png" alt="stand 비스듬히" loading="lazy"></a><a href="img/blender_v3_stand_close.png"><img src="img/blender_v3_stand_close.png" alt="stand 가까이" loading="lazy"></a><figcaption><b>4. stand</b> (서기) — 0.600 m · 닿음<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_stand_side.png">옆</a></small></figcaption></figure><figure><a href="img/blender_v3_head_forward_persp.png"><img src="img/blender_v3_head_forward_persp.png" alt="head_forward 비스듬히" loading="lazy"></a><a href="img/blender_v3_head_forward_close.png"><img src="img/blender_v3_head_forward_close.png" alt="head_forward 가까이" loading="lazy"></a><figcaption><b>5. head_forward</b> (고개 내밀기) — 0.586 m · R-09 30.1 mm · J1 +1.72 rad 해<br><small>왼쪽 비스듬히(사람 전체) · 오른쪽 가까이(관절·기둥·ToF·스프링) · <a href="img/blender_v3_head_forward_side.png">옆</a></small></figcaption></figure>
 <p>모음 그림(5자세 × 비스듬히·옆): <a href="img/blender_v3_grid.png">img/blender_v3_grid.png</a> · Blender 파일: <code>blender/monitor_arm_v3.blend</code></p>
 
-<h2>축별 구동 부품과 토크 (7 kg, 정지 0.6 s, 안전여유 1.35, 외형 변경 전 v3 치수)</h2>
+<h2>축별 구동 부품과 토크 (7 kg, 정지 0.6 s, 안전여유 1.35, 외형 4차 치수, 다섯 자세)</h2>
 <div class="scroll"><table>
 <tr><th>축</th><th>구동 부품</th><th>설계 토크 N·m</th><th>70% 한도 N·m</th><th>한도 대비</th><th>모델 구동기 한도</th></tr>
-<tr><td>J1 베이스 요</td><td>NEMA23 + EG23-G20(20:1)</td><td>2.3</td><td>21.0</td><td>11%</td><td>11.7</td></tr>
-<tr><td>J2 어깨 피치</td><td>NEMA23 + EG23-G20 + 조절형 스프링</td><td>7.0</td><td>21.0</td><td>33%</td><td>12.9</td></tr>
-<tr><td>J3 팔꿈치 피치</td><td>NEMA23 + EG23-G20 + 조절형 스프링</td><td>7.6</td><td>21.0</td><td>36%</td><td>20.2</td></tr>
-<tr><td>J4 손목 요</td><td>NEMA23 + EG23-G20</td><td>9.9</td><td>21.0</td><td>47%</td><td>10.1</td></tr>
-<tr><td>J5 손목 피치</td><td>NEMA23 + EG23-G20</td><td>7.0</td><td>21.0</td><td>33%</td><td>8.1</td></tr>
-<tr><td>J6 피벗 롤</td><td>NEMA17 + EG17-G20(20:1)</td><td>0.5</td><td>5.9</td><td>8%</td><td>2.3</td></tr>
+<tr><td>J1 베이스 요</td><td>NEMA23 + EG23-G20(20:1)</td><td>1.8</td><td>21.0</td><td>9%</td><td>1.9</td></tr>
+<tr><td>J2 어깨 피치</td><td>NEMA23 + EG23-G20 + 조절형 스프링</td><td><b class="warn">41.7</b></td><td>21.0</td><td><b class="warn">198% 실패</b></td><td>41.7</td></tr>
+<tr><td>J3 팔꿈치 피치</td><td>NEMA23 + EG23-G20 + 조절형 스프링</td><td>19.2</td><td>21.0</td><td>91%</td><td>19.2</td></tr>
+<tr><td>J4 손목 롤</td><td>NEMA23 + EG23-G20</td><td>6.2</td><td>21.0</td><td>30%</td><td>6.3</td></tr>
+<tr><td>J5 손목 피치</td><td>NEMA23 + EG23-G20</td><td>12.3</td><td>21.0</td><td>59%</td><td>12.4</td></tr>
+<tr><td>J6 화면 롤</td><td>NEMA17 + EG17-G20(20:1)</td><td>0.4</td><td>5.9</td><td>7%</td><td>0.5</td></tr>
 </table></div>
-<p><small>모델 구동기 한도는 정지 0.12 s 때의 값 그대로다. J6 NEMA17 + 14:1 소형 유성(PG14)은 0.12 s에서는 107%로 탈락해 EG17-G20으로 바꿨는데, 0.6 s에서는 21%로 통과한다. 선정은 EG17-G20 그대로이고, PG14를 안 쓰는 남은 이유는 백래시(약 1°~3° 상충, EG17은 20′ 이하)와 사양 확인 상태다(D06-4 1-3). 질량·효율은 가정값 또는 확인 필요.</small></p>
+<p><small>모델 구동기 한도는 4차 설계 토크와 같게 두었다(J2 41.7은 부품 한도 21.0을 넘는 설계 토크이지 가능하다는 뜻이 아니다). J2는 경로 전체에서 이상적 보상 90%를 가정하면 정지 0.6 s에 93%, 1.0 s에 70%(보상 기구는 설계하지 않은 가정). J6 NEMA17 + 14:1 소형 유성(PG14)은 0.6 s에서 4차 값 19%로 통과한다. 선정은 EG17-G20 그대로이고, PG14를 안 쓰는 남은 이유는 백래시(약 1°~3° 상충, EG17은 20′ 이하)와 사양 확인 상태다(D06-4 1-3). 질량·효율은 가정값 또는 확인 필요.</small></p>
 
 <h2>이번에 정한 것·고친 것</h2>
 <div class="scroll"><table>
 <tr><th>항목</th><th>결과</th></tr>
-<tr><td>장면 교체</td><td><code>scenes/desk.xml</code>이 v3 팔을 불러오고 keyframe을 v3 해로 교체. lean·head_forward는 간격을 지키는 최대 거리 해. 클램프 표시 x -0.25 → -0.45</td></tr>
-<tr><td>head_forward</td><td>J1 -1.42 rad 거울 해는 J2 정적 토크가 한도의 6.0배 → J1 +1.72 rad 해로 교체(같은 목표·눈–화면 0.586 m·R-09 30.1 mm). J2 토크 한도 대비 29%(5 kg)·당시 61%(6 kg)</td></tr>
-<tr><td>센서</td><td>베이스 카메라 <code>cam_base</code>(받침 옆 기둥) · 벽 ToF · 물건 ToF · 관절 엔코더 6 · 토크 추정(구동기 힘 + 잡음). 모니터 몸체엔 센서 없음</td></tr>
+<tr><td>장면 교체</td><td><code>scenes/desk.xml</code>이 외형 4차 팔(<code>models/monitor_arm_v4.xml</code>)을 불러오고 keyframe은 <code>make_keyframes.py</code>가 확정 자세에서 만든다. 클램프 표시는 없앴다(받침 280 mm가 클램프 판 포함). J1 (0, 0.174, 0.72)</td></tr>
+<tr><td>head_forward</td><td>4차 확정 자세: 눈–화면 507 mm, 관절각 72.9·-67.4·131.1·34.7·-59.0·30.7°. R-09 뒷벽은 -112.4 mm로 위반(벽 50 mm 비호환)</td></tr>
+<tr><td>센서</td><td>카메라 2대: 받침 <code>cam_base</code>(위 15°·110°) + 모니터 위 <code>cam_monitor</code>(아래 7°·78°×50°) · 벽 ToF · 물건 ToF · 관절 엔코더 6 · 토크 추정(구동기 힘 + 잡음). 기둥 카메라는 없다</td></tr>
 <tr><td>데모 중력 보상</td><td><code>demo_motion.py</code> 처짐 최대 12.25 mm → 0.23 mm</td></tr>
 <tr><td>BOM</td><td>구동 52.2만 + 구동기·전원·센서 → 합계 77.4만 원(USD 579.71, 1,335원/USD, 배송·관세 제외)</td></tr>
 </table></div>
 
 <h2>알려진 한계·확인 필요</h2>
 <ul>
-<li>토크 값은 외형 변경 전 v3 치수 기준이다. 링크·모터 질량은 판매처 총중량 기준 가정값(<b class="warn">확인 필요</b>). 일찍 감지 0.60 s는 lean으로 가는 길 3개를 헛정지시키고(<b class="warn">미해결</b>), 센서 감지 거리는 <b class="warn">확인 필요</b>.</li>
+<li>토크 값은 외형 4차 치수 기준이다. 링크·모터 질량은 판매처 총중량 기준 가정값(<b class="warn">확인 필요</b>). <b class="warn">열린 결정</b>: ① R-09 뒷벽 50 mm 비호환(5자세 중 4곳 위반, 추천: 벽에서 약 270 mm 띄운 설치로 요구 변경), ② J2 70% 규칙 198%(추천: 90% 이상 보상 + 정지 1.0 s, 보상 기구는 실물 단계 설계). 브레이크 유지 토크(7 kg·sit J2 119%·J3 169%)·감지 0.60 s·서기 눈 시야는 현 센서·설계로 <b class="warn">미충족</b>. 벽 후퇴 220 mm 가정 계산은 <b class="warn">미검증</b>.</li>
 <li>물건 ToF는 광선 1개라 중앙선 밖 물건을 못 본다. 벽 ToF는 센서→벽 거리라 "벽에 가장 가까운 팔 부분"과 다르다. 잡음 ±5 mm·토크 추정 잡음(한도의 5%)은 임시값(<b class="warn">확인 필요</b>).</li>
-<li>카메라 fovy 75°는 이전 웹캠 값(실제 카메라 사양 <b class="warn">확인 필요</b>). 카메라 기둥을 팔이 쓸고 지나가는지는 확인하지 않았다.</li>
+<li>카메라 화각(받침 110°·모니터 78°×50°)은 가정이다(실제 사양 <b class="warn">확인 필요</b>).</li>
 <li>구조·J2·J3 스프링 기구·배선·배송·관세 가격은 없다(<b class="warn">확인 필요</b>). 총액 85~95만 원 판정은 이 값을 얻은 뒤.</li>
-<li>나사 조절 기구, USB 허브, 무전원 때 손으로 움직일 수 있는지·낙하 위험, 나사를 맞추기 전 J2 토크(최대 16.0 N·m)는 <b class="warn">확인 필요</b>.</li>
+<li>나사 조절 기구, USB 허브, 무전원 때 손으로 움직일 수 있는지·낙하 위험, 나사를 맞추기 전 J2 토크(4차: 7 kg 최대 28.5 N·m)는 <b class="warn">확인 필요</b>.</li>
 <li>비상정지 최저가 부품($8.49)의 접점 정격·인증은 <b class="warn">확인 필요</b>(안전 항목).</li>
 </ul>
 </main></body></html>

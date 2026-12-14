@@ -31,7 +31,7 @@ D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 초안
 <table>
 <tr><th width="160" align="left">이름</th><th width="330" align="left">모양 · 크기</th><th width="90" align="left">질량</th><th width="300" align="left">처음 위치 x, y (m)</th></tr>
 <tr><td><code>item_mug</code></td><td>원기둥 지름 80 · 높이 120 mm</td><td>0.35 kg</td><td>+0.20, +0.10 (모니터 아래 근처)</td></tr>
-<tr><td><code>item_laptop</code></td><td>상자 320 × 220 × 20 mm(덮음)</td><td>1.40 kg</td><td>-0.45, +0.03 (팔 받침 가장자리와 65 mm 띄움)</td></tr>
+<tr><td><code>item_laptop</code></td><td>상자 320 × 220 × 20 mm(덮음)</td><td>1.40 kg</td><td>-0.45, +0.03 (J1이 x=0이라 받침 가장자리와 간격은 4차 기준으로 다시 확인 필요)</td></tr>
 <tr><td><code>item_speaker</code></td><td>상자 80 × 80 × 150 mm</td><td>0.80 kg</td><td>+0.55, +0.20</td></tr>
 <tr><td><code>item_keyboard</code></td><td>상자 440 × 130 × 30 mm</td><td>0.60 kg</td><td>0.00, -0.15</td></tr>
 </table>
@@ -51,14 +51,14 @@ keyframe에 넣는 값
 
 - 모든 keyframe에 `qpos`(모니터암 관절 6개 + 물건 freejoint 4개), `ctrl`(모니터암 6개, `qpos`의 관절각과 같게), `mpos`·`mquat`(사람 몸통·머리, 의자 등받이)를 모두 적는다.
 - 모니터암 관절각은 5개 keyframe 모두 같다. 모니터 화면 가운데가 앉기 눈 앞(대략 x 0, y +0.15, z 1.20)에 오게 정한다.
-- 자세별 맞춤 목표(D03 v1.4 · D06-3): 사람 머리(`person_user_head`) 정면 방향(+y 축)이 시선 방향이다. **시선이 위로 향할 때(기대기)만** 목표 = `user_eye + 0.60 m × 시선 방향`, 화면 면은 시선에 수직(시선 각도만큼 기울임). 시선이 수평이거나 아래로 향하는 자세(앉기·서기·숙이기)는 목표 = `user_eye + 0.60 m 수평`(화면 가운데 높이 = 눈 높이), 화면은 수직. head_forward는 화면을 옮기지 않는 참고점이고 계산만 수평 기준으로 한다.
+- 자세별 맞춤 목표(D03 v1.4 · D06-3): 사람 머리(`person_user_head`) 정면 방향(+y 축)이 시선 방향이다. **시선이 위로 향할 때(기대기)만** 목표 = `user_eye + 확정 거리 × 시선 방향`(4차 기대기 580 mm, 시선 +32°), 화면 면은 시선에 수직(시선 각도만큼 기울임). 시선이 수평이거나 아래로 향하는 자세(앉기·서기·숙이기)는 목표 = `user_eye + 확정 거리 수평`(4차: 앉기 530·숙이기 516(화면 40 mm 위)·서기 599 mm)(화면 가운데 높이 = 눈 높이), 화면은 수직. head_forward는 화면을 옮기지 않는 참고점이고 계산만 수평 기준으로 한다.
 
 ## 확인 코드 기대값
 
 - `scripts/check_scene.py` 첫 줄 `4 3.15 1 1 5.0`(책상 위 물건 수, 질량 합 kg, 사람 대역 수, 카메라 수, 모니터 질량 kg). 사람 대역 수는 몸통 `person_user`로 센다.
 - 이름: 물건 4개(`item_mug`, `item_laptop`, `item_speaker`, `item_keyboard`, 각각 freejoint), `person_user`, `person_user_head`, `monitor`, `wall_back`, 표시점(`user_eye`, `user_shoulder_l`, `user_shoulder_r`, `monitor_screen_center`, `monitor_corner_*` 4개), keyframe 5개(이름·순서 위와 같게), timestep 0.002 s
 - 물건 질량 각각 0.35 · 1.40 · 0.80 · 0.60 kg
-- MuJoCo 상자 size는 각 변의 절반이다. 모니터는 `size="0.3075 0.0275 0.1825"`, 머그(원기둥)는 `size="0.04 0.06"`(반지름, 반높이)
+- MuJoCo 상자 size는 각 변의 절반이다. 모니터 충돌 형상은 4차 패널 `mm_panel` `size="0.3062 0.007 0.1768"`과 뒤 혹 `mm_hump` `size="0.17 0.0208 0.115"`(옛 v3 상자는 `0.3075 0.0275 0.1825`), 머그(원기둥)는 `size="0.04 0.06"`(반지름, 반높이)
 - 앉기 자세로 1초(500걸음) 진행하는 동안 물건이 튀지 않고(어느 순간이든 처음 자리에서 1 mm 미만), 모니터 화면 가운데가 2 mm 넘게 처지지 않는다
 - 앉기 자세의 간격을 찍는다: 모니터 아래 끝–머그 윗면, 모니터암·모니터–뒷벽, 모니터암·모니터–사람(MuJoCo 최단 거리, 사람 몸 범위는 위 표)
 - 5개 자세 모두 처음 상태에서 모니터암·모니터가 책상·물건·뒷벽·사람과 접촉하지 않는다(접촉 0개)
