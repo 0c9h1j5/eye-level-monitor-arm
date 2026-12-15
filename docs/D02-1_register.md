@@ -14,7 +14,7 @@ D02-1 · 산출물 목록 · 작성 최현준 · 검토 최현준 · 상태 작�
 <tr><td>D04</td><td>요구사항 추적표</td><td>Traceability Matrix</td><td>02</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.9</td></tr>
 <tr><td>D05</td><td>계획·WBS·위험 목록</td><td>Project Plan / Risk Register</td><td>02</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.9</td></tr>
 <tr><td>D06</td><td>시스템 구조</td><td>System Architecture / ICD</td><td>03</td><td>최현준</td><td>최현준</td><td>초안</td><td>v0.14</td></tr>
-<tr><td>D07</td><td>장면 구성표</td><td>BOM 대응</td><td>03</td><td>최현준</td><td>최현준</td><td>초안</td><td>v0.7</td></tr>
+<tr><td>D07</td><td>장면 구성표</td><td>BOM 대응</td><td>03</td><td>최현준</td><td>최현준</td><td>초안</td><td>v0.10</td></tr>
 <tr><td>D08</td><td>안전 개념·위험성 평가</td><td>Safety Concept / Risk Assessment</td><td>03</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.10</td></tr>
 <tr><td>D09</td><td>구조 설계와 개발 기준</td><td>Development Baseline</td><td>03</td><td>최현준</td><td>최현준</td><td>초안</td><td>v0.2</td></tr>
 <tr><td>D06-4</td><td>구동·센서·BOM 설계서</td><td>Drive / Sensor / BOM</td><td>03</td><td>최현준</td><td>최현준</td><td>승인</td><td>v1.1</td></tr>
@@ -44,3 +44,4 @@ D02-1·D02-2·D06-1~3은 교안에 번호가 없는 문서에 우리가 붙인 �
 - v1.9: D09 초안을 등록하고 D03·D04·D05·D06·D06-5·D06-6·D08 판을 각 문서와 맞췄다.
 - v1.10 (2026-12-15): 숙이기 화면 유지와 PC 팝업·경고음 결정에 따라 D03·D04·D05·D06·D06-5·D06-6·D09 판을 맞췄다.
 - v1.11 (2026-12-15): D01·D02·D03·D06-1·D06-3·D06-5 자세별 동작 설명을 맞추고(앉기·기대기·서기는 제안 뒤 손바닥 신호로 이동, 숙이기는 화면 유지와 PC 팝업·경고음, 고개 내밀기는 화면 유지와 알림), 문서·주석의 결정 주체·작성 주체 표기를 개발 문서 표현("팀 결정" 등)으로 정리했다. 규칙·수치는 그대로다.
+- v1.12 (2026-12-15): D07을 v0.10으로 올렸다(장면 그림 외형 4차 갱신, 카메라 가시성 표). 등록 줄의 D07 판을 v0.7에서 v0.10으로 맞췄다.
