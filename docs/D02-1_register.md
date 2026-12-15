@@ -1,6 +1,6 @@
 # D02-1 산출물 목록
 
-D02-1 · 산출물 목록 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.7
+D02-1 · 산출물 목록 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.8
 
 문서마다 맨 위에 같은 머리말을 붙인다. 예: `D02 · 팀 차터 · 작성 최현준 · 검토 최현준 · 상태 승인 · v1.0`
 
@@ -8,7 +8,7 @@ D02-1 · 산출물 목록 · 작성 최현준 · 검토 최현준 · 상태 작�
 <tr><th width="60" align="left">ID</th><th width="140" align="left">산출물</th><th width="220" align="left">실무 명칭</th><th width="80" align="left">스테이지</th><th width="100" align="left">작성</th><th width="100" align="left">검토</th><th width="90" align="left">상태</th><th width="90" align="left">버전</th></tr>
 <tr><td>D01</td><td>문제 정의서</td><td>Problem Statement</td><td>01</td><td>최현준</td><td>최현준</td><td>검토</td><td>v2.6</td></tr>
 <tr><td>D02</td><td>팀 차터</td><td>Project Charter</td><td>01</td><td>최현준</td><td>최현준</td><td>승인</td><td>v2.0</td></tr>
-<tr><td>D02-1</td><td>산출물 목록</td><td>Deliverables Register</td><td>01</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.7</td></tr>
+<tr><td>D02-1</td><td>산출물 목록</td><td>Deliverables Register</td><td>01</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.8</td></tr>
 <tr><td>D01-1</td><td>외형 참고·외형 전용 모델</td><td>Look Reference</td><td>01</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.1</td></tr>
 <tr><td>D03</td><td>요구사항 명세</td><td>PRD / SRS</td><td>02</td><td>최현준</td><td>최현준</td><td>검토</td><td>v1.8</td></tr>
 <tr><td>D04</td><td>요구사항 추적표</td><td>Traceability Matrix</td><td>02</td><td>최현준</td><td>최현준</td><td>작성</td><td>v1.4</td></tr>
@@ -22,7 +22,7 @@ D02-1 · 산출물 목록 · 작성 최현준 · 검토 최현준 · 상태 작�
 <tr><td>D06-1</td><td>기능 분해서</td><td>Functional Decomposition</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.9</td></tr>
 <tr><td>D06-2</td><td>개념 설계서</td><td>Concept Design / Trade-off</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.2</td></tr>
 <tr><td>D02-2</td><td>개발 환경 명세</td><td>Development Environment</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.2</td></tr>
-<tr><td>D06-3</td><td>기구 설계서</td><td>Mechanical Design</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.2</td></tr>
+<tr><td>D06-3</td><td>기구 설계서</td><td>Mechanical Design</td><td>03</td><td>최현준</td><td>최현준</td><td>작성</td><td>v0.8</td></tr>
 </table>
 
 상태: 작성 → 검토 → 승인. 초안 = 아직 근거가 다 갖춰지지 않아 고칠 것이 예정된 문서(4일차 D06·D07·D08은 6·7·8·9일차에 설계 결과로 고친다).
@@ -39,3 +39,4 @@ D02-1·D02-2·D06-1~3은 교안에 번호가 없는 문서에 우리가 붙인 �
 - v1.6: 2026-12-09 주인(280번: 설치 순서·J2·J3 브레이크·J2 가스 스프링 확정) 반영. D03 v1.8, D04·D05·D06-5·D06-6·D08 v1.4, D06 v0.9, D06-1 v0.9, D06-4 v1.1.
 - v1.7: 2026-12-09 주인 결정(280번: 외형만 경쟁 제품처럼) 반영. D01 v2.6, D01-1 v0.1 등록(외형 참고·외형 전용 모델 v4). 다른 문서 판은 그대로.
 - v1.8: 2026-12-14 주인 승인(A안: 설치·초기 세팅 9단계) 반영. D01 v2.10, D03 v1.16, D04 v1.8, D05 v1.7, D06 v0.13, D06-1 v0.13, D06-4 v1.5, D06-5 v1.11, D06-6 v1.9, D08 v1.10. 표의 판 표기는 그대로.
+- v1.8: 외형 4차 DH 표와 정기구학 검증을 더한 D06-3 v0.8을 등록했다.
