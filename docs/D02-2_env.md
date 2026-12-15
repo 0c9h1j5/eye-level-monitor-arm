@@ -9,7 +9,7 @@ D02-2 · 개발 환경 명세 · 작성 최현준 · 검토 최현준 · 상태 
 <tr><td>시뮬레이터</td><td>MuJoCo 4.1.0 (ROS는 쓰지 않는다)</td></tr>
 <tr><td>주요 라이브러리</td><td>numpy 2.5.5, pillow 13.0.0(그림), imageio-ffmpeg 0.8.2(영상), pytest 9.2.0(시험)</td></tr>
 <tr><td>모델 파일</td><td>MJCF (MuJoCo 4.1 문법)</td></tr>
-<tr><td>코드 작성</td><td>Claude Code (Claude Sonnet 5.5), 검토 Codex (GPT-6.2 Sol)</td></tr>
+<tr><td>코드 작성</td><td>코드 작성 보조 도구와 별도 검토 도구를 쓰고, 결과는 최현준이 확인한다</td></tr>
 <tr><td>저장소</td><td>GitHub <a href="https://github.com/0c9h1j5/eye-level-monitor-arm">0c9h1j5/eye-level-monitor-arm</a></td></tr>
 </table>
 
@@ -19,7 +19,7 @@ D02-2 · 개발 환경 명세 · 작성 최현준 · 검토 최현준 · 상태 
 
 ## 왜 설계 초기에 적어 두나
 
-모델 파일 문법, 함수의 입력·출력 형식, 테스트 실행 방법이 모두 이 환경을 따른다. 에이전트에게 일을 맡길 때도 이 표를 함께 준다.
+모델 파일 문법, 함수의 입력·출력 형식, 테스트 실행 방법이 모두 이 환경을 따른다. 구현을 맡길 때도 이 표를 함께 준다.
 
 ## 확인 방법
 

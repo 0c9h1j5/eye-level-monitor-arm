@@ -2,7 +2,7 @@
 
 `uv run --frozen python scripts/check_safety.py --png` (전환을 0.1°로 훑어 약 20분) · 겹침·틀어짐·J5·클램프 기록 `check.txt`, 끼임 `pinch.json` · 휴대폰용: `phone/k_recline_paths.png`, `phone/l_sensor_coverage.png`
 
-**결정(2026-12-11, Partner):**
+**결정(2026-12-11):**
 
 - 감지 기준 0.60 s(약 420 mm 밖에서 감지), 정지 버튼 1초 안, USB 끊김 = 판정 0.4 s + 정지 0.6 s.
 - **기대기에서 떠나는 순서 승인:** 기댄 채 손바닥 → 화면이 먼저 2 s 물러남 → 일어남 → 다시 손바닥 → 이동 4 s. 4차 확정 전환에 적용했다(`models/exterior_v4/overrides.json`의 `recline_leave`).
