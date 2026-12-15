@@ -1,0 +1,25 @@
+A안 동적 계수(N·m·s, 결합항 포함) J2' 1.959 Ju 1.717
+A 2.80 kg 공칭 0.98/1.47 | k 0.6s J2 47% J3 56% | k 1.0s J2 39% J3 49% brake 26/38% | k+set 0.6s J2 72% J3 79% | k+set 1.0s J2 63% J3 71% brake 51/60% wrist-brake J3 92%
+A 2.85 kg 공칭 0.87/1.27 | k 0.6s J2 46% J3 55% | k 1.0s J2 38% J3 48% brake 25/37% | k+set 0.6s J2 71% J3 78% | k+set 1.0s J2 62% J3 70% brake 50/59% wrist-brake J3 91%
+A 2.90 kg 공칭 0.76/1.08 | k 0.6s J2 45% J3 54% | k 1.0s J2 37% J3 46% brake 24/35% | k+set 0.6s J2 70% J3 76% | k+set 1.0s J2 61% J3 69% brake 49/58% wrist-brake J3 91%
+A 2.95 kg 공칭 0.65/0.88 | k 0.6s J2 44% J3 53% | k 1.0s J2 36% J3 45% brake 23/34% | k+set 0.6s J2 69% J3 75% | k+set 1.0s J2 60% J3 68% brake 48/57% wrist-brake J3 90%
+A 3.00 kg 공칭 0.54/0.69 | k 0.6s J2 44% J3 51% | k 1.0s J2 36% J3 44% brake 23/33% | k+set 0.6s J2 68% J3 74% | k+set 1.0s J2 59% J3 66% brake 47/55% wrist-brake J3 89%
+A 3.05 kg 공칭 0.44/0.49 | k 0.6s J2 45% J3 50% | k 1.0s J2 37% J3 43% brake 24/32% | k+set 0.6s J2 66% J3 72% | k+set 1.0s J2 58% J3 65% brake 45/54% wrist-brake J3 89%
+A 3.10 kg 공칭 0.47/0.66 | k 0.6s J2 46% J3 49% | k 1.0s J2 38% J3 41% brake 25/30% | k+set 0.6s J2 66% J3 71% | k+set 1.0s J2 58% J3 64% brake 45/53% wrist-brake J3 88%
+A 3.15 kg 공칭 0.57/0.83 | k 0.6s J2 47% J3 48% | k 1.0s J2 39% J3 40% brake 26/29% | k+set 0.6s J2 67% J3 70% | k+set 1.0s J2 59% J3 63% brake 46/52% wrist-brake J3 87%
+A 3.20 kg 공칭 0.73/1.01 | k 0.6s J2 48% J3 48% | k 1.0s J2 40% J3 40% brake 27/29% | k+set 0.6s J2 68% J3 69% | k+set 1.0s J2 60% J3 61% brake 47/50% wrist-brake J3 87%
+A 3.25 kg 공칭 0.89/1.18 | k 0.6s J2 49% J3 49% | k 1.0s J2 41% J3 41% brake 28/30% | k+set 0.6s J2 69% J3 67% | k+set 1.0s J2 61% J3 60% brake 48/49% wrist-brake J3 86%
+A 3.30 kg 공칭 1.05/1.36 | k 0.6s J2 50% J3 50% | k 1.0s J2 42% J3 43% brake 29/32% | k+set 0.6s J2 70% J3 67% | k+set 1.0s J2 62% J3 59% brake 49/48% wrist-brake J3 85%
+A 0.00 kg 공칭 9.66/12.40 | k 0.6s J2 106% J3 127% | k 1.0s J2 97% J3 119% brake 85/108% | k+set 0.6s J2 130% J3 149% | k+set 1.0s J2 122% J3 142% brake 109/131% wrist-brake J3 136%
+B 2.80 kg 공칭 14.0/7.4 | k 0.6s J2 30.1N·m(144%) J3 79% | k 1.0s J2 26.4N·m(126%) J3 70% | k+set 0.6s J2 32.8N·m(156%) J3 94% | k+set 1.0s J2 29.1N·m(138%) J3 85% brake(wrist) J2 34.0 J3 24.6 N·m
+B 2.85 kg 공칭 14.0/7.3 | k 0.6s J2 30.3N·m(144%) J3 79% | k 1.0s J2 26.5N·m(126%) J3 70% | k+set 0.6s J2 33.2N·m(158%) J3 92% | k+set 1.0s J2 29.4N·m(140%) J3 83% brake(wrist) J2 34.1 J3 24.6 N·m
+B 2.90 kg 공칭 14.0/7.2 | k 0.6s J2 30.6N·m(146%) J3 78% | k 1.0s J2 26.8N·m(128%) J3 69% | k+set 0.6s J2 33.5N·m(159%) J3 91% | k+set 1.0s J2 29.7N·m(141%) J3 82% brake(wrist) J2 34.1 J3 24.7 N·m
+B 2.95 kg 공칭 14.0/7.1 | k 0.6s J2 30.9N·m(147%) J3 80% | k 1.0s J2 27.1N·m(129%) J3 70% | k+set 0.6s J2 33.8N·m(161%) J3 93% | k+set 1.0s J2 30.0N·m(143%) J3 84% brake(wrist) J2 34.2 J3 24.7 N·m
+B 3.00 kg 공칭 14.0/7.1 | k 0.6s J2 31.2N·m(149%) J3 81% | k 1.0s J2 27.5N·m(131%) J3 72% | k+set 0.6s J2 34.1N·m(162%) J3 94% | k+set 1.0s J2 30.3N·m(144%) J3 85% brake(wrist) J2 34.3 J3 24.8 N·m
+B 3.05 kg 공칭 14.0/7.0 | k 0.6s J2 31.6N·m(150%) J3 82% | k 1.0s J2 27.8N·m(132%) J3 73% | k+set 0.6s J2 34.4N·m(164%) J3 95% | k+set 1.0s J2 30.6N·m(146%) J3 86% brake(wrist) J2 34.4 J3 24.8 N·m
+B 3.10 kg 공칭 14.2/7.2 | k 0.6s J2 31.9N·m(152%) J3 83% | k 1.0s J2 28.1N·m(134%) J3 74% | k+set 0.6s J2 34.7N·m(165%) J3 96% | k+set 1.0s J2 30.9N·m(147%) J3 87% brake(wrist) J2 34.5 J3 24.9 N·m
+B 3.15 kg 공칭 14.5/7.4 | k 0.6s J2 32.2N·m(153%) J3 85% | k 1.0s J2 28.4N·m(135%) J3 76% | k+set 0.6s J2 35.0N·m(167%) J3 98% | k+set 1.0s J2 31.2N·m(149%) J3 89% brake(wrist) J2 34.5 J3 24.9 N·m
+B 3.20 kg 공칭 14.7/7.6 | k 0.6s J2 32.5N·m(155%) J3 86% | k 1.0s J2 28.7N·m(137%) J3 77% | k+set 0.6s J2 35.3N·m(168%) J3 99% | k+set 1.0s J2 31.5N·m(150%) J3 90% brake(wrist) J2 34.6 J3 25.0 N·m
+B 3.25 kg 공칭 14.9/7.8 | k 0.6s J2 32.8N·m(156%) J3 87% | k 1.0s J2 29.0N·m(138%) J3 78% | k+set 0.6s J2 35.6N·m(170%) J3 100% | k+set 1.0s J2 31.8N·m(152%) J3 91% brake(wrist) J2 34.7 J3 25.0 N·m
+B 3.30 kg 공칭 15.2/8.0 | k 0.6s J2 33.1N·m(158%) J3 88% | k 1.0s J2 29.3N·m(140%) J3 79% | k+set 0.6s J2 35.9N·m(171%) J3 101% | k+set 1.0s J2 32.2N·m(153%) J3 92% brake(wrist) J2 34.8 J3 25.1 N·m
+B 0.00 kg 공칭 16.7/15.0 | k 0.6s J2 34.3N·m(164%) J3 140% | k 1.0s J2 30.6N·m(145%) J3 131% | k+set 0.6s J2 36.9N·m(176%) J3 162% | k+set 1.0s J2 33.1N·m(158%) J3 153% brake(wrist) J2 29.6 J3 29.7 N·m

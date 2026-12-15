@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J2 혼합 보상 비교</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--mut:#66635c;--line:#dedad2;--ok:#e3f1e4;--okf:#1f5d2a;--warn:#fbf0d4;--warnf:#7a5600;--bad:#f8dede;--badf:#8a1f1f;--acc:#24527a;--card:#ffffff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe7;--mut:#a29f97;--line:#36342f;--ok:#1f3a24;--okf:#a8deb2;--warn:#3d3215;--warnf:#f2d38a;--bad:#43201f;--badf:#f4b0ab;--acc:#8fb8e0;--card:#201f1d}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ecebe7;--mut:#a29f97;--line:#36342f;--ok:#1f3a24;--okf:#a8deb2;--warn:#3d3215;--warnf:#f2d38a;--bad:#43201f;--badf:#f4b0ab;--acc:#8fb8e0;--card:#201f1d}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;margin:0;padding:0 16px 48px}
+main{max-width:980px;margin:0 auto}
+h1{font-size:24px;margin:28px 0 4px}h2{font-size:19px;margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}h3{font-size:16px;margin:20px 0 6px}
+.sub{color:var(--mut);font-size:13px}
+.verdict{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);padding:14px 16px;margin:16px 0;border-radius:6px}
+.verdict b{font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:4px 6px;text-align:right;vertical-align:top}
+th{background:var(--card);text-align:center}td:first-child,th:first-child{text-align:left}
+td.l{text-align:left}
+.ok{background:var(--ok);color:var(--okf)}.warn{background:var(--warn);color:var(--warnf)}.bad{background:var(--bad);color:var(--badf)}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--mut)}
+code{font-size:12.5px;background:var(--card);padding:1px 4px;border-radius:3px;word-break:break-all}
+ul{padding-left:20px}li{margin:3px 0}
+</style>
+</head>
+<body><main>
+<h1>J2 무게 보상: 혼합안 대 코일 + 강화 감속기안</h1>
+<div class="sub">2026-12-16 · 일체형 고정 무게 2.8~3.3 kg(ASUS VZ24EHF 스탠드 제외 2.45 kg + 하우징·센서 추정) · 모든 숫자는 저장소 MuJoCo 모델과 가정 질량으로 계산한 값이며 <b>실물·CAD로 확인하지 않았다</b>. 찾지 못한 것은 "미확인"이고 불가능하다는 뜻이 아니다.</div>
+
+<div class="verdict">
+<b>한 줄 결론: 계산으로 통과하는 가장 단순한 안은 A 혼합안(1안 분리 구동 + 위팔 영길이 코일 MISUMI SWM30-200 1개 + 아래팔 절대각 가스 SUSPA 16-4 01625043 1개 + 기존 EG23-G20 유지, 무게 조절 나사 없음)이다.</b><br>
+2.8~3.3 kg 전 구간에서 강성·가스 힘 ±10%, 출고 설정 ±10%, P2/P1 1.2~1.4, 무게중심 ±30 mm, 손목 처짐을 함께 넣은 최악이 정지 0.6 s 79%, 브레이크 유지 92%(손목 처짐 포함)다.
+B 코일 + J2 강화 감속기안은 <b>근거 부족으로 통과를 보일 수 없다</b>: J2 설계 토크 35.9 N·m(0.6 s)·32.2 N·m(1.0 s)를 감당할 NEMA23 장착 감속기를 실제 판매 자료로 찾은 것은 Neugart 계열 PLE60(최대 70 N·m)뿐이고, 그 경우 필요한 모터 토크를 23HS30-2804D-B200의 24 V 속도-토크 곡선으로 확인할 수 없다(제조사 데이터시트에 곡선 없음). 게다가 B안은 손목 처짐에서 J3 브레이크 유지가 25.1 N·m &gt; 21로 J3도 강화가 필요하다.<br>
+단, A안도 ① 일체형 본체를 뗀 정비 상태(0 kg)에서는 브레이크 유지 109~136%(손목 처짐 포함)로 넘으므로 고정 핀이나 받침 없이 떼면 안 되고, ② 위팔·J1 회전부 공간과 핀–도르래 3차원 간섭은 미검증이다.
+</div>
+
+<h2>1. 구성과 계산 방법</h2>
+<ul>
+<li><b>A 혼합안</b>: 1안(벨트 내장)대로 J2·J3 모듈(23HS30-2804D-B200 + EG23-G20)을 J1 링크에 두고 J3는 위팔 안 1:1 벨트로 아래팔 절대각 u = q2 + q3를 돌린다. 그러면 J2 구동기는 g(q2)만, J3 구동기는 f(u)만 본다. g(q2)는 위팔 영길이 코일(줄 + 도르래 실제 반지름 18 mm, 접선·감김 포함 2차원 모델)이, f(u)는 평행 링크로 절대 방향을 유지하는 팔꿈치 브래킷과 아래팔 사이 가스 쇼바가 받친다. 가스의 반작용은 평행 막대로 J1 링크에 가고 벨트에는 실리지 않는다.</li>
+<li><b>B 코일 + 강화 감속기안</b>: 현 직렬 구조 모델 그대로(J3 모듈 위팔 끝, 브레이크 질량 +0.35 kg×2), 모델의 선형 코일 등가 J2 32.60·J3 9.92 N·m/rad, 고정 springref(3.05 kg 맞춤). 가스 없음.</li>
+<li>판정: 설계 = (정적 잔여 + 정지 동적) × 1.35 ≤ 21.0 N·m(EG23-G20 허용 30 × 0.7). 브레이크 유지 = 정적 × 1.35 ≤ 21.0. 표의 %는 21.0 대비다.</li>
+<li>경로: 실제 이동 7경로(0자세→앉기, 앉기↔기대기·서기, 서기↔기대기, 기대기→후퇴, 후퇴→앉기·서기). q2 −59.3~+10.4°, u 0~90.6°. 숙이기·고개 내밀기는 J2 소프트 한계 밖 참고점이라 뺐다.</li>
+<li>동적: (q2, u) 좌표 관성 최대 J2' 1.63·Ju 1.19 kg·m², 결합항을 절댓값으로 더한 계수 J2' 1.96·Ju 1.72 N·m·s를 정지 시간으로 나눔(A안). B안은 저장소 Study와 같은 대각 관성 × 최고 각속도.</li>
+<li>공차: 강성·가스 힘 ±10%, <b>출고 설정 오차 ±10%</b>(고정 설정이라 조절 오차 자리에 넣음, 두 배율을 곱해 −19~+21%), 가스 P2/P1 1.2/1.3/1.4(제조사 값 미확인), 모니터 무게중심 x·y·z 각 ±30 mm, 손목 처짐(J4 ±175°·J5 −100~+14.5° 13×7 격자, 브레이크 유지에만). 0 kg 행은 일체형 본체를 뗀 정비 상태.</li>
+<li>A안 질량 가정(모델값 아님): 위팔 2.6 kg·무게중심 0.200 m(구조·벨트·평행 막대·코일 케이지·팔꿈치 축), 아래팔 +0.55 kg(가스·브래킷), J1 링크 +3.36 kg.</li>
+</ul>
+
+<h2>2. A 혼합안: 무게별 결과 (고정 설정, 나사 없음)</h2>
+<h3>공차 강성·가스 힘 ±10%만</h3>
+<div class="scroll"><table>
+<tr><th rowspan="2">kg</th><th colspan="2">정지 0.6 s</th><th colspan="2">정지 1.0 s</th><th colspan="2">브레이크 유지(경로)</th><th rowspan="2">J3 브레이크<br>손목 처짐</th></tr>
+<tr><th>J2</th><th>J3</th><th>J2</th><th>J3</th><th>J2</th><th>J3</th></tr>
+<tr><td>2.80</td><td class="ok">47%</td><td class="ok">56%</td><td class="ok">39%</td><td class="ok">49%</td><td class="ok">26%</td><td class="ok">38%</td><td class="warn">92%</td></tr><tr><td>2.85</td><td class="ok">46%</td><td class="ok">55%</td><td class="ok">38%</td><td class="ok">48%</td><td class="ok">25%</td><td class="ok">37%</td><td class="warn">91%</td></tr><tr><td>2.90</td><td class="ok">45%</td><td class="ok">54%</td><td class="ok">37%</td><td class="ok">46%</td><td class="ok">24%</td><td class="ok">35%</td><td class="warn">91%</td></tr><tr><td>2.95</td><td class="ok">44%</td><td class="ok">53%</td><td class="ok">36%</td><td class="ok">45%</td><td class="ok">23%</td><td class="ok">34%</td><td class="warn">90%</td></tr><tr><td>3.00</td><td class="ok">44%</td><td class="ok">51%</td><td class="ok">36%</td><td class="ok">44%</td><td class="ok">23%</td><td class="ok">33%</td><td class="ok">89%</td></tr><tr><td>3.05</td><td class="ok">45%</td><td class="ok">50%</td><td class="ok">37%</td><td class="ok">43%</td><td class="ok">24%</td><td class="ok">32%</td><td class="ok">89%</td></tr><tr><td>3.10</td><td class="ok">46%</td><td class="ok">49%</td><td class="ok">38%</td><td class="ok">41%</td><td class="ok">25%</td><td class="ok">30%</td><td class="ok">88%</td></tr><tr><td>3.15</td><td class="ok">47%</td><td class="ok">48%</td><td class="ok">39%</td><td class="ok">40%</td><td class="ok">26%</td><td class="ok">29%</td><td class="ok">87%</td></tr><tr><td>3.20</td><td class="ok">48%</td><td class="ok">48%</td><td class="ok">40%</td><td class="ok">40%</td><td class="ok">27%</td><td class="ok">29%</td><td class="ok">87%</td></tr><tr><td>3.25</td><td class="ok">49%</td><td class="ok">49%</td><td class="ok">41%</td><td class="ok">41%</td><td class="ok">28%</td><td class="ok">30%</td><td class="ok">86%</td></tr><tr><td>3.30</td><td class="ok">50%</td><td class="ok">50%</td><td class="ok">42%</td><td class="ok">43%</td><td class="ok">29%</td><td class="ok">32%</td><td class="ok">85%</td></tr><tr><td>0 (본체 분리)</td><td class="bad">106%</td><td class="bad">127%</td><td class="warn">97%</td><td class="bad">119%</td><td class="ok">85%</td><td class="bad">108%</td><td class="bad">136%</td></tr>
+</table></div>
+<h3>최악 공차 묶음: 강성·힘 ±10% × 출고 설정 ±10% × P2/P1 1.2~1.4 × 무게중심 ±30 mm</h3>
+<div class="scroll"><table>
+<tr><th rowspan="2">kg</th><th colspan="2">정지 0.6 s</th><th colspan="2">정지 1.0 s</th><th colspan="2">브레이크 유지(경로)</th><th rowspan="2">J3 브레이크<br>손목 처짐</th></tr>
+<tr><th>J2</th><th>J3</th><th>J2</th><th>J3</th><th>J2</th><th>J3</th></tr>
+<tr><td>2.80</td><td class="ok">72%</td><td class="ok">79%</td><td class="ok">63%</td><td class="ok">71%</td><td class="ok">51%</td><td class="ok">60%</td><td class="warn">92%</td></tr><tr><td>2.85</td><td class="ok">71%</td><td class="ok">78%</td><td class="ok">62%</td><td class="ok">70%</td><td class="ok">50%</td><td class="ok">59%</td><td class="warn">91%</td></tr><tr><td>2.90</td><td class="ok">70%</td><td class="ok">76%</td><td class="ok">61%</td><td class="ok">69%</td><td class="ok">49%</td><td class="ok">58%</td><td class="warn">91%</td></tr><tr><td>2.95</td><td class="ok">69%</td><td class="ok">75%</td><td class="ok">60%</td><td class="ok">68%</td><td class="ok">48%</td><td class="ok">57%</td><td class="warn">90%</td></tr><tr><td>3.00</td><td class="ok">68%</td><td class="ok">74%</td><td class="ok">59%</td><td class="ok">66%</td><td class="ok">47%</td><td class="ok">55%</td><td class="ok">89%</td></tr><tr><td>3.05</td><td class="ok">66%</td><td class="ok">72%</td><td class="ok">58%</td><td class="ok">65%</td><td class="ok">45%</td><td class="ok">54%</td><td class="ok">89%</td></tr><tr><td>3.10</td><td class="ok">66%</td><td class="ok">71%</td><td class="ok">58%</td><td class="ok">64%</td><td class="ok">45%</td><td class="ok">53%</td><td class="ok">88%</td></tr><tr><td>3.15</td><td class="ok">67%</td><td class="ok">70%</td><td class="ok">59%</td><td class="ok">63%</td><td class="ok">46%</td><td class="ok">52%</td><td class="ok">87%</td></tr><tr><td>3.20</td><td class="ok">68%</td><td class="ok">69%</td><td class="ok">60%</td><td class="ok">61%</td><td class="ok">47%</td><td class="ok">50%</td><td class="ok">87%</td></tr><tr><td>3.25</td><td class="ok">69%</td><td class="ok">67%</td><td class="ok">61%</td><td class="ok">60%</td><td class="ok">48%</td><td class="ok">49%</td><td class="ok">86%</td></tr><tr><td>3.30</td><td class="ok">70%</td><td class="ok">67%</td><td class="ok">62%</td><td class="ok">59%</td><td class="ok">49%</td><td class="ok">48%</td><td class="ok">85%</td></tr><tr><td>0 (본체 분리)</td><td class="bad">130%</td><td class="bad">149%</td><td class="bad">122%</td><td class="bad">142%</td><td class="bad">109%</td><td class="bad">131%</td><td class="bad">136%</td></tr>
+</table></div>
+<p>A안 모터 쪽 요구(정지 0.6 s 최악): J2 설계 15.1 N·m → 모터 1.14 N·m 이상 @ 122 rpm, J3(u) 16.5 N·m → 1.26 N·m 이상 @ 169 rpm(EG23-G20, 효율 0.94, 70% 규칙). 23HS30-2804D-B200의 24 V 곡선이 없어 <b>이 값을 내는지는 미확인</b>(정지 토크 1.89 N·m의 60~67%).</p>
+<p>가스를 Bansbach QS-19-050(힘 상한 700 N)으로 바꾸면 맞춤 오차가 3.5 N·m로 커져 최악 J3가 0.6 s 110%, 손목 처짐 브레이크 120%로 넘는다. 그래서 SUSPA 16-4 L283을 골랐다.</p>
+
+<h2>3. B 코일 + 강화 감속기안: 무게별 결과</h2>
+<p>J2 칸은 설계 토크 N·m(EG23-G20 한도 21.0 대비 %). 오른쪽 두 칸은 손목 처짐 포함 브레이크 유지 정적 × 1.35(N·m, 한도 21.0).</p>
+<h3>공차 강성 ±10%만</h3>
+<div class="scroll"><table>
+<tr><th rowspan="2">kg</th><th colspan="2">정지 0.6 s</th><th colspan="2">정지 1.0 s</th><th colspan="2">브레이크 유지(손목 처짐)</th></tr>
+<tr><th>J2 N·m</th><th>J3</th><th>J2 N·m</th><th>J3</th><th>J2</th><th>J3</th></tr>
+<tr><td>2.80</td><td class="bad">30.1 (144%)</td><td class="ok">79%</td><td class="bad">26.4 (126%)</td><td class="ok">70%</td><td class="bad">34.0</td><td class="bad">24.6</td></tr><tr><td>2.85</td><td class="bad">30.3 (144%)</td><td class="ok">79%</td><td class="bad">26.5 (126%)</td><td class="ok">70%</td><td class="bad">34.1</td><td class="bad">24.6</td></tr><tr><td>2.90</td><td class="bad">30.6 (146%)</td><td class="ok">78%</td><td class="bad">26.8 (128%)</td><td class="ok">69%</td><td class="bad">34.1</td><td class="bad">24.7</td></tr><tr><td>2.95</td><td class="bad">30.9 (147%)</td><td class="ok">80%</td><td class="bad">27.1 (129%)</td><td class="ok">70%</td><td class="bad">34.2</td><td class="bad">24.7</td></tr><tr><td>3.00</td><td class="bad">31.2 (149%)</td><td class="ok">81%</td><td class="bad">27.5 (131%)</td><td class="ok">72%</td><td class="bad">34.3</td><td class="bad">24.8</td></tr><tr><td>3.05</td><td class="bad">31.6 (150%)</td><td class="ok">82%</td><td class="bad">27.8 (132%)</td><td class="ok">73%</td><td class="bad">34.4</td><td class="bad">24.8</td></tr><tr><td>3.10</td><td class="bad">31.9 (152%)</td><td class="ok">83%</td><td class="bad">28.1 (134%)</td><td class="ok">74%</td><td class="bad">34.5</td><td class="bad">24.9</td></tr><tr><td>3.15</td><td class="bad">32.2 (153%)</td><td class="ok">85%</td><td class="bad">28.4 (135%)</td><td class="ok">76%</td><td class="bad">34.5</td><td class="bad">24.9</td></tr><tr><td>3.20</td><td class="bad">32.5 (155%)</td><td class="ok">86%</td><td class="bad">28.7 (137%)</td><td class="ok">77%</td><td class="bad">34.6</td><td class="bad">25.0</td></tr><tr><td>3.25</td><td class="bad">32.8 (156%)</td><td class="ok">87%</td><td class="bad">29.0 (138%)</td><td class="ok">78%</td><td class="bad">34.7</td><td class="bad">25.0</td></tr><tr><td>3.30</td><td class="bad">33.1 (158%)</td><td class="ok">88%</td><td class="bad">29.3 (140%)</td><td class="ok">79%</td><td class="bad">34.8</td><td class="bad">25.1</td></tr><tr><td>0 (본체 분리)</td><td class="bad">34.3 (164%)</td><td class="bad">140%</td><td class="bad">30.6 (145%)</td><td class="bad">131%</td><td class="bad">29.6</td><td class="bad">29.7</td></tr>
+</table></div>
+<h3>최악 공차 묶음</h3>
+<div class="scroll"><table>
+<tr><th rowspan="2">kg</th><th colspan="2">정지 0.6 s</th><th colspan="2">정지 1.0 s</th><th colspan="2">브레이크 유지(손목 처짐)</th></tr>
+<tr><th>J2 N·m</th><th>J3</th><th>J2 N·m</th><th>J3</th><th>J2</th><th>J3</th></tr>
+<tr><td>2.80</td><td class="bad">32.8 (156%)</td><td class="warn">94%</td><td class="bad">29.1 (138%)</td><td class="ok">85%</td><td class="bad">34.0</td><td class="bad">24.6</td></tr><tr><td>2.85</td><td class="bad">33.2 (158%)</td><td class="warn">92%</td><td class="bad">29.4 (140%)</td><td class="ok">83%</td><td class="bad">34.1</td><td class="bad">24.6</td></tr><tr><td>2.90</td><td class="bad">33.5 (159%)</td><td class="warn">91%</td><td class="bad">29.7 (141%)</td><td class="ok">82%</td><td class="bad">34.1</td><td class="bad">24.7</td></tr><tr><td>2.95</td><td class="bad">33.8 (161%)</td><td class="warn">93%</td><td class="bad">30.0 (143%)</td><td class="ok">84%</td><td class="bad">34.2</td><td class="bad">24.7</td></tr><tr><td>3.00</td><td class="bad">34.1 (162%)</td><td class="warn">94%</td><td class="bad">30.3 (144%)</td><td class="ok">85%</td><td class="bad">34.3</td><td class="bad">24.8</td></tr><tr><td>3.05</td><td class="bad">34.4 (164%)</td><td class="warn">95%</td><td class="bad">30.6 (146%)</td><td class="ok">86%</td><td class="bad">34.4</td><td class="bad">24.8</td></tr><tr><td>3.10</td><td class="bad">34.7 (165%)</td><td class="warn">96%</td><td class="bad">30.9 (147%)</td><td class="ok">87%</td><td class="bad">34.5</td><td class="bad">24.9</td></tr><tr><td>3.15</td><td class="bad">35.0 (167%)</td><td class="warn">98%</td><td class="bad">31.2 (149%)</td><td class="ok">89%</td><td class="bad">34.5</td><td class="bad">24.9</td></tr><tr><td>3.20</td><td class="bad">35.3 (168%)</td><td class="warn">99%</td><td class="bad">31.5 (150%)</td><td class="ok">90%</td><td class="bad">34.6</td><td class="bad">25.0</td></tr><tr><td>3.25</td><td class="bad">35.6 (170%)</td><td class="bad">100%</td><td class="bad">31.8 (152%)</td><td class="warn">91%</td><td class="bad">34.7</td><td class="bad">25.0</td></tr><tr><td>3.30</td><td class="bad">35.9 (171%)</td><td class="bad">101%</td><td class="bad">32.2 (153%)</td><td class="warn">92%</td><td class="bad">34.8</td><td class="bad">25.1</td></tr><tr><td>0 (본체 분리)</td><td class="bad">36.9 (176%)</td><td class="bad">162%</td><td class="bad">33.1 (158%)</td><td class="bad">153%</td><td class="bad">29.6</td><td class="bad">29.7</td></tr>
+</table></div>
+<h3>B안이 요구하는 감속기</h3>
+<ul>
+<li>J2 출력 허용 토크 ≥ 51.3 N·m(0.6 s) / 45.9 N·m(1.0 s) (= 설계 ÷ 0.7). 브레이크 유지 34.8 N·m → 출력 유지력 ≥ 49.7 N·m → 브레이크 2.0 N·m × 감속비 × 효율이므로 감속비 약 27 이상.</li>
+<li>J3도 0.6 s 최악 101%, 손목 처짐 브레이크 25.1 N·m라 EG23-G20(30 N·m 상한)으로는 브레이크 규칙을 못 지킨다.</li>
+</ul>
+<div class="scroll"><table>
+<tr><th>후보(Beckhoff AG2250-PLE60, Neugart PLE60 기반)</th><th>정격 / 최대 / 비상정지 N·m</th><th>정격 기준 J2 0.6 s</th><th>최대 기준 J2 0.6 s</th><th>모터 rpm(J2 최고 속도)</th><th>필요 모터 토크 N·m</th><th>브레이크 유지</th></tr>
+<tr><td>PLE60 2단 i=20</td><td>44 / 70 / 88</td><td class='bad'>117%</td><td class='ok'>73%</td><td>122</td><td>2.95 (η 0.87 최저값)</td><td class='bad'>143%</td></tr><tr><td>PLE60 2단 i=32</td><td>44 / 70 / 88</td><td class='bad'>117%</td><td class='ok'>73%</td><td>195</td><td>1.84 (η 0.87 최저값)</td><td class='ok'>89%</td></tr><tr><td>PLE60 2단 i=40</td><td>40 / 64 / 80</td><td class='bad'>128%</td><td class='ok'>80%</td><td>244</td><td>1.48 (η 0.87 최저값)</td><td class='ok'>78%</td></tr><tr><td>PLE60 3단 i=80</td><td>44 / 70 / 88</td><td class='bad'>117%</td><td class='ok'>73%</td><td>488</td><td>1.26 (η 0.51 최저값)</td><td class='ok'>71%</td></tr><tr><td>PLE60 3단 i=100</td><td>44 / 70 / 88</td><td class='bad'>117%</td><td class='ok'>73%</td><td>610</td><td>1.01 (η 0.51 최저값)</td><td class='ok'>71%</td></tr>
+</table></div>
+<p>판정 기준을 EG23의 "최대 허용 30 N·m"과 맞추면 PLE60의 최대 토크(70)가 대응하지만 정격(44)으로 보면 넘는다. 어느 쪽이든 i=20~40에서는 필요한 모터 토크가 1.5~3.0 N·m로 B200 정지 토크(1.89 N·m)에 가깝거나 넘고, i=80~100(3단)은 효율 51~92% 범위의 최저값(0.51)으로 잡으면 1.0~1.3 N·m이고 24 V 488~610 rpm 곡선이 없다. <b>B안은 "통과"를 보일 근거가 없다.</b> 가격·길이·NEMA23 어댑터 품번은 미확인.</p>
+
+<h2>4. 실제 품번·가격·출처</h2>
+<div class="scroll"><table>
+<tr><th>부품</th><th>확인한 값</th><th>미확인</th><th>출처(2026-12-16 열람)</th></tr>
+<tr><td>위팔 코일 MISUMI SWM30-200</td><td class="l">중하중 다이 스프링, 외경 30 mm, 길이 200 mm, 허용 처짐 32%(64 mm), 최대 하중 1,765 N, 1~19개 US$14.70</td><td class="l">스프링 상수는 페이지에 없음 → 1,765/64 = 27.6 N/mm로 <b>유도</b>. 피로 수명 기준</td><td class="l"><code>us.misumi-ec.com/vona2/detail/110100185760/?ProductCode=SWM30-200</code></td></tr>
+<tr><td>(비교) SWL30-200 · SWF30-200</td><td class="l">허용 처짐 40%·최대 1,186 N / 50%·706 N</td><td class="l">가격 표시 안 됨. SWL30-200은 정지 상자에서 처짐 103%로 탈락</td><td class="l"><code>…/detail/110100185670/</code>, <code>…/110100185510/</code></td></tr>
+<tr><td>아래팔 가스 SUSPA 16-4-153-100-A23-B23 (01625043)</td><td class="l">튜브 Ø22·로드 Ø10, 길이 L 283±2 mm(클레비스 A23-B23 포함), 행정 95 mm, F1 100~1,200 N 주문 지정</td><td class="l">P2/P1(F2/F1) 값, 힘 공차, 온도 변화, 가격</td><td class="l"><code>suspa.com/downloads/SUSPA_Liftline_EN.pdf</code> 12쪽</td></tr>
+<tr><td>(비교) Bansbach QS-19-050 / QS-22-050</td><td class="l">Ø8/19·Ø10/22, 행정 50, EL2 164 mm, 50~700 / 80~1,300 N, 밸브로 힘 지정</td><td class="l">EL2에 끝단 포함 여부, P2/P1, 가격</td><td class="l"><code>bansbach.com/en/quick-ship/</code></td></tr>
+<tr><td>모터 23HS30-2804D-B200</td><td class="l">1.89 N·m, 2.8 A, 1.13 Ω, 5.4 mH, 76 mm + 브레이크, 1.1 kg + 브레이크 0.4 kg, 브레이크 24 V·11.5 W·2 N·m, ₩67,144</td><td class="l"><b>24 V 속도-토크 곡선 없음</b>(데이터시트 1쪽에 곡선 없음)</td><td class="l"><code>omc-stepperonline.com/…23hs30-2804d-b200</code>, <code>files.omc-stepperonline.com/23HS30-2804D-B200_Full_Datasheet.pdf</code></td></tr>
+<tr><td>파동기어 AutomationDirect HPGCN23-5025 / -10025</td><td class="l">NEMA23, 50:1 정격 25 N·m / 100:1 정격 30 N·m</td><td class="l">최대 토크·가격</td><td class="l"><code>cdn.automationdirect.com/static/specs/cutsheet/HPGCN23-5025_cutsheet.pdf</code>, <code>…HPGCN23-10025_cutsheet.pdf</code></td></tr>
+<tr><td>유성 Beckhoff AG2250-PLE60</td><td class="l">2단 i=16·20·32 정격 44·최대 70·비상정지 88 N·m, i=40 40/64/80, 효율 97~87%, 1.1 kg / 3단 i=60~100 44/70/88, 효율 92~51%, 1.3 kg, 백래시 &lt;12 arcmin</td><td class="l">NEMA23(B200) 직결 어댑터, 길이, 가격</td><td class="l"><code>infosys.beckhoff.com/content/1033/ag2250_ba/8411826955.html</code></td></tr>
+<tr><td>사이클로이드 NEMA23</td><td class="l">—</td><td class="l">NEMA23 장착·50 N·m급 판매 품번을 이번에 찾지 못함(미발견 ≠ 없음)</td><td class="l">웹 검색</td></tr>
+<tr><td>EG23-G20 / G50</td><td class="l">이전 결정 문서의 값: 허용 30 / 25 N·m</td><td class="l">이번에 다시 열람하지 않음</td><td class="l"><code>docs/D06-4_drive_sensor_bom_plan.md</code></td></tr>
+</table></div>
+
+<h2>5. A안 설치 치수(계산값)와 공간</h2>
+<ul>
+<li><b>영길이 코일</b>: J1 링크 핀 A 반경 29.3 mm(방향 -19.3°), 위팔 도르래 중심 55.7 mm(반지름 18 mm), 줄 길이 보정 -8.4 mm, 맞춤 잔여 0.44 N·m. 처짐 경로 20.9~43.5 mm(허용 64 mm의 68%), 정지 상자(J2 −89.4~+16°) 최대 57.9 mm(90%), 최대 힘 1596 N. 핀–도르래 중심 최소 거리 26.3 mm(필요 25 = 반지름 18 + 핀 4 + 틈 3) — 여유가 1.3 mm뿐이다.</li>
+<li><b>가스</b>: 팔꿈치 브래킷 핀 반경 23.4 mm(방향 170.2°), 아래팔 핀 241.8 mm, F1 1147 N(주문 범위 100~1,200 안), 맞춤 잔여 0.49 N·m. 핀 간 길이 239~265 mm, 압축 18~44 / 95 mm, γ 79.6~170.2°(5~175° 안), 최대 힘 약 1,250~1,360 N(P2/P1 1.2~1.4). 고정 무게라 조절 시 압축 한계 문제는 생기지 않는다.</li>
+<li><b>단면(제안만, 형상 변경 아님)</b>: 위팔 42×72 mm 안에 Ø30 코일 + 당김 케이지, 15 mm 벨트(1안), 평행 막대(Ø10 권장: 막대 힘 ≈ 가스 토크 최대 약 40 N·m ÷ 크랭크 25 mm ≈ 1.6 kN, Ø8은 압축 좌굴 여유 약 1.7배로 부족)를 나란히 넣으면 내폭 약 36 mm를 넘는다. 위팔을 48×80 mm로 키우거나 평행 막대를 벨트 스트랜드 사이(간격 약 53 mm)에 세로로 배치하는 안을 CAD로 확인해야 한다. 아래팔 46×64 mm에 Ø22×283 가스가 들어가지만 아래팔 핀(242 mm)이 J4 모듈 위치(252 mm) 근처다.</li>
+<li>핀 A(반경 29 mm)는 J2 축 EG23 출력부·벨트 풀리(피치 Ø57)와 같은 평면이면 겹친다 → 다른 평면(축 방향 오프셋)에 두어야 하며 3차원 간섭은 미검증.</li>
+<li>J1 회전부에 모듈 2개를 넣는 것(이전 조사 결론의 0단계 반증 조건)은 여전히 미확인이다.</li>
+</ul>
+
+<h2>6. 위험</h2>
+<ul>
+<li><b>정비 시 본체 분리(0 kg)</b>: A안 브레이크 J2 85~110%, J3 108~131%(손목 처짐 136%) → 위로 튀는 힘. 분리 전 고정 핀 또는 받침 절차 필요. B안도 0 kg에서 J2·J3 30 N·m대.</li>
+<li>코일 1.6 kN·가스 1.3 kN의 저장 에너지와 줄 끊김 단일점 고장. 줄·케이지 덮개, 줄 이중화 필요.</li>
+<li>가스 힘의 온도 변화·누설로 인한 감소(제조사 수치 미확인). ±10%를 넘으면 표의 J3 값이 커진다.</li>
+<li>A안 질량·무게중심은 가정값. 위팔이 무거워지면 g(q2)가 커지고 고정 코일 맞춤이 어긋난다.</li>
+<li>모터 24 V 곡선 미확인은 A·B 모두에 걸리지만 요구치가 A는 정지 토크의 60~67%, B는 PLE60 i=20~100에서 53~156%다.</li>
+</ul>
+
+<h2>7. 결론을 뒤집는 반증 기준</h2>
+<ol>
+<li>CAD에서 위팔(≤48×80 mm 제안 안)과 J1 회전부에 SWM30-200 케이지·1안 벨트·Ø10 평행 막대·모듈 2개가 25 mm 틈과 J2 ±59.49°를 지키며 들어가지 않거나, 핀–도르래 중심 거리가 25 mm 아래로 가면 A안 기각.</li>
+<li>실측에서 본체 질량이 2.8~3.3 kg 밖이거나 무게중심이 ±30 mm를 넘거나, SUSPA 01625043의 F2/F1이 1.2~1.4 밖·힘 공차 ±10% 초과면 다시 계산하고, 표의 한 칸이라도 100%를 넘으면 기각.</li>
+<li>23HS30-2804D-B200이 24 V에서 170 rpm 1.26 N·m를 못 내면 A안의 EG23-G20 유지가 깨진다. 반대로 PLE60 i=80~100 + B200 조합이 24 V 490~610 rpm에서 1.0 N·m 이상을 내고 J3까지 같은 강화가 외형에 들어가면 B안이 다시 후보가 된다.</li>
+</ol>
+
+<h2>8. 이전 2~7 kg 가변 조절 결과(구분, 이번 계산 아님)</h2>
+<ul>
+<li>가스 2개(A·B) 원안: 7 kg·1.0 s J2 67%·J3 39%, 7 kg·0.6 s J2 90%, 2 kg·0.6 s(조절) 106%. γ 5~175° 제약 시 7 kg·1.0 s J2 113%. 조절 나사로 2 kg 맞추면 압축 한계 초과(<code>scripts/check_gas_spring.py</code>, 로컬 임시 스크립트 <code>reopt_gas_spring.py</code>).</li>
+<li>이전 조사안: 분리 구동 + 위팔 영길이 + 아래팔 2:1 감속 제안, 신뢰도 0.5. 2 kg에서 핀–고정점 4~15 mm라 실제 도르래가 안 들어간다는 교훈.</li>
+<li>이번 작업의 2~7 kg·0.25 kg 간격 가변 계산은 지시 변경(일체형 고정 무게)으로 끝내지 않았다. 가변 조절에서는 a2/a7 = 1.51배를 핀 이동으로 만들어야 해 위 핀–도르래 여유 1.3 mm가 더 나빠진다(정량 미계산).</li>
+</ul>
+
+<h2>9. 재현</h2>
+<ul>
+<li>브랜치 <code>0c9h1j5/j2-mixed-compensation-study</code>, 폴더 <code>research/j2_mixed_balance/</code> (저장소 scripts·모델은 읽기만).</li>
+<li><code>uv run --frozen python fit_zfl_part.py SWM30-200 27.58 64</code> → <code>zfl_SWM30-200.json</code></li>
+<li><code>uv run --frozen python fit_gas.py</code> → <code>gas_fit.json</code> (seed 11)</li>
+<li><code>uv run --frozen python evaluate.py SWM30-200</code> → <code>results.json</code>, <code>evaluate.py SWM30-200 "Bansbach QS-19-050 (Ø8/19)" results_qs19.json</code></li>
+<li><code>uv run --frozen python make_report.py</code> → 이 파일. 모델: <code>arm.py</code>(질량 재배치·좌표 변환), <code>mech.py</code>(도르래·가스 기하), <code>coil_serial.py</code>(B안 단독 점검).</li>
+<li>웹 근거 원문 사본은 로컬에만 있음(커밋 안 함): MISUMI·B200 데이터시트·HPGCN23 컷시트·SUSPA PDF·Beckhoff 표.</li>
+</ul>
+</main></body></html>
