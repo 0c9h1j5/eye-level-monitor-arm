@@ -1,8 +1,8 @@
 # D06-6 소프트웨어 구조 — 눈높이 자동 모니터암
 
-D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.10
+D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.11
 
-9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.16 · D06 v0.13 · D06-5 v1.11 · D06-3 v0.8([D09](D09_development.md)). `src/`의 틀은 이 표대로 만들었고 본문은 `raise NotImplementedError`다(`judge.py`, `motion.time_profile`, `fsm.py`의 기대기 출발 순서 전이는 구현).
+9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.17 · D06 v0.14 · D06-5 v1.12 · D06-3 v0.8([D09](D09_development.md)). `src/`의 틀은 이 표대로 만들었고 본문은 `raise NotImplementedError`다(`judge.py`, `motion.time_profile`, `fsm.py`의 기대기 출발 순서와 숙이기 경고 전이, `posture.LeanDetector`는 구현).
 
 ## 흐름
 
@@ -44,13 +44,14 @@ flowchart LR
 | 모듈 | 파일 · 함수 | 입력 → 출력 | 단위 | 근거 |
 |---|---|---|---|---|
 | 인식 | `perception.py` · `read_person(model, data, inputs)` | 장면, 시험 입력(손바닥·버튼) → 사람 상태 | m, s | D06 인터페이스 ①② |
+| 숙이기 | `posture.py` · `LeanDetector(seated).update(person, t)` | 등록한 앉기와 현재 어깨(m), 시각(s) → `PostureEvents.shoulder_forward` | m, s | R-13 |
 | 자세 판단 | `posture.py` · `PostureMonitor.__init__(reference)` | 기준 어깨·눈 → 객체 | m | D03 ②③ |
 | 자세 판단 | `posture.py` · `PostureMonitor.update(person, t)` | 사람 상태, 시각 → 자세 변화·고개 내밂·자리 비움 | m, s | R-04, R-06, D06-5 |
 | 자세 판단 | `posture.py` · `PostureMonitor.set_reference(person)` | 도착한 때의 사람 상태 → 기준 자세 교체, 억제 해제 | m | D06-5 TR-20 |
 | 자세 판단 | `posture.py` · `PostureMonitor.suppress(person)` | 무응답·시간 초과 때의 어깨 → 30 mm 안에서는 다시 묻지 않음 | m | D06-5(같은 자세) |
 | 목표 | `target.py` · `screen_target(eye, gaze, distance)` | 눈 위치, 시선 방향, 눈–화면 거리 → (화면 가운데 위치, 회전행렬 3×3) | m | R-01, R-02, R-14, D03 ② |
 | 역기구학 | `ik.py` · `solve(model, data, position, rotation, q0)` | 화면 목표, 시작 관절각 → 관절각 6개 또는 해 없음 | m → rad | D06-3 |
-| 이동 | `motion.py` · `plan_move(model, data, q_from, eye, gaze)` | 현재 관절각, 눈, 시선 → 목표 관절각과 결과(ok·해 없음·토크 초과·길 막힘·거리 줄임) | m, rad | D06-5 TR-21·22·25, R-08~R-10, R-13 |
+| 이동 | `motion.py` · `plan_move(model, data, q_from, eye, gaze)` | 현재 관절각, 눈, 시선 → 목표 관절각과 결과(ok·해 없음·토크 초과·길 막힘·거리 줄임) | m, rad | D06-5 TR-22·25, R-08~R-10 |
 | 이동 | `motion.py` · `time_profile(s_grid, wall_gap)` | 길의 진행률 격자와 뒷벽 간격 → (시각, 진행률). 4.0 s minimum jerk, 일찍 감지에 걸리는 길만 벽 감속(4.0 s 안에 안 되면 오류). 2026-12-14 주인 결정: 벽 없는 책상이 기본 전제라 벽 감속은 벽을 둔 설치(옵션)에서만 쓴다 | m, s | R-03, R-09, D06-5 |
 | 이동 | `motion.py` · `joint_command(model, data, q_from, q_goal, t)` | 이동 시작·목표, 경과 시간 → data.ctrl(`time_profile`의 시간 계획 + 중력 보상 + 남은 오차 적분) | rad, s | R-03, D08-D09 기획안 5절 |
 | 이동 | `motion.py` · `alignment_error(model, data, eye, gaze)` | 장면 상태 → (눈–화면 거리 m, 기준선 오차 mm, 화면 면 오차 deg) | m, mm, deg | R-01, R-02, R-14 |
@@ -69,7 +70,7 @@ flowchart LR
 | 안전 | `safety.py` · `hold_command(model, data)` | 지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음) | rad | R-11 |
 | 안전 | `safety.py` · `brake_command(state, joint_speed, still_s, probe)` | 상태, 관절 속도, 속도 0 지속 시간, S0 탐침 요청 → J2·J3 풀기·걸기 2개(확정, J4·J5 브레이크 없음) | rad/s, s | R-19, D06-5 브레이크 |
 | 상태 기계 | `fsm.py` · `Fsm.__init__()` | — → S0 설치·등록 상태 | — | D06-5 상태 |
-| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지 | s | D06-5 전이표 TR-01~60, 우선순위 |
+| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지와 PC 경고음 요청(`warning_sound`) | s | D06-5 전이표 TR-01~60, 우선순위 |
 | PC 알림 | `notify.py` · `show_popup(kind, text)` | 종류(제안·알림·경고·설치), 문구 → 화면 팝업 | — | R-17, D06 ⑦⑩ |
 | PC 알림 | `notify.py` · `heartbeat(t)` | 시각 → 팔에 보낼 생존 신호 | s | R-18, D06 ⑪ |
 | 기록 | `logger.py` · `log_event(path, t, event)` | 시각, 이벤트 → JSON 한 줄 | s | D06-5(상태가 바뀔 때) |
@@ -103,3 +104,4 @@ flowchart LR
 - v1.8: 2026-12-14 주인 결정(벽 없음 가정). `time_profile`·`gap_violation` 설명을 벽 있는 설치 옵션으로 고쳤다. 코드는 그대로.
 - v1.9: 2026-12-14 주인 승인(A안): 설치 9단계 개편에 맞춰 install 모듈의 설명 순서(장착 위치 이동 → 달림 감지 → 센서 인식 → 균형)를 D06-5 v1.11로 맞췄다. 함수 표·코드는 그대로(`install.py`는 빈 틀, 새 전이 TR-59·60도 코드 없음, `install.py` 머리말만 새 순서로).
 - v1.10: D09 개발 기준을 반영하고 상태 기계가 따를 전이표에 TR-59·60을 포함했다.
+- v1.11 (2026-12-15): 등록한 앉기 기준 판정과 경고음 요청 필드를 더했다.

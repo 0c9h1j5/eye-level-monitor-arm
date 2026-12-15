@@ -1,6 +1,6 @@
 """D06-5 전이표대로 상태를 바꾼다. D06-6 모듈 표대로 만든 틀(9일차).
 
-기대기에서 출발하는 순서에 필요한 전이만 구현했다: TR-07, 09~19, 51~58. 나머지(S0·S3·S4·S6~S9에서의 전이, TR-08)는 10일차에 채운다.
+기대기에서 출발하는 순서에 필요한 전이만 구현했다: TR-07, 09~19, 51~58과 숙이기 경고 TR-21. 나머지(S0·S3·S4·S6~S9에서의 전이, TR-08)는 10일차에 채운다.
 """
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ class Fsm:
         단위: —. 근거: D06-5 상태.
         """
         self.state = "S0"
+        self._lean_warned = False
         self._entered = 0.0     # 지금 S2·S10에 들어온 시각(s)
 
     def step(self, obs: Observation) -> Command:
@@ -50,6 +51,15 @@ class Fsm:
             if obs.t - self._entered >= BRAKE_LEAD_S + RETREAT_S:
                 return self._to("S1", obs, "hold")
             return Command("S10", "retreat", brake_release=RELEASE)
+        # TR-21은 맞춤 제안과 손바닥 승인보다 앞선다. 같은 숙이기에는 한 번만 알린다.
+        if obs.events.shoulder_forward:
+            self.state = "S1"
+            if self._lean_warned:
+                return Command("S1", "hold")
+            self._lean_warned = True
+            return Command("S1", "hold", "자세가 불안정해요. 거북목·일자목이 될 수 있어요",
+                           warning_sound=True)
+        self._lean_warned = False
         if obs.person.palm_new:
             if obs.at_recline:                  # 기대기 자리에서는 화면이 먼저 물러난다
                 return self._to("S10", obs, "retreat", "화면이 먼저 물러납니다. 멈춘 뒤 일어나세요", RELEASE)
