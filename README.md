@@ -4,6 +4,7 @@
 
 새싹 로보틱스 SW 운영 팀프로젝트 저장소다.
 
+- [D09 구조 설계와 개발 기준](docs/D09_development.md)
 - D02-1 산출물 목록: [docs/D02-1_register.md](docs/D02-1_register.md)
 - D02 팀 차터: [docs/D02_charter.md](docs/D02_charter.md)
 - D02-2 개발 환경 명세: [docs/D02-2_env.md](docs/D02-2_env.md)

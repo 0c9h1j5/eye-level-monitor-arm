@@ -56,3 +56,21 @@ class PostureMonitor:
         단위: m. 근거: D06-5(같은 자세).
         """
         raise NotImplementedError
+
+
+class LeanDetector:
+    """R-13. 등록한 앉기 어깨 가운데의 월드 y(m)는 맞춤 뒤에도 바꾸지 않는다."""
+
+    def __init__(self, seated: PersonState) -> None:
+        self._limit = (seated.shoulder_l[1] + seated.shoulder_r[1]) / 2 + 0.080
+        self._since = None
+
+    def update(self, person: PersonState, t: float) -> bool:
+        """10 Hz 관측에서 80 mm 초과가 3 s 이어지는 동안 True."""
+        y = (person.shoulder_l[1] + person.shoulder_r[1]) / 2
+        if not person.face_visible or y <= self._limit:
+            self._since = None
+            return False
+        if self._since is None:
+            self._since = t
+        return t - self._since >= 3.0 - 1e-9
