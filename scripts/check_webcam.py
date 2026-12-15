@@ -17,7 +17,7 @@ POINTS = ["user_eye", "user_shoulder_l", "user_shoulder_r"]
 m = mujoco.MjModel.from_xml_path(path)
 d = mujoco.MjData(m)
 if "cam_webcam" not in {m.camera(i).name for i in range(m.ncam)}:
-    print("cam_webcam이 없다: v3 장면은 모니터 위 웹캠이 없고 베이스 카메라(cam_base)를 쓴다 → scripts/check_basecam.py")
+    print("cam_webcam이 없다: 외형 4차 장면은 모니터 위 카메라(cam_monitor)와 받침 카메라(cam_base) 2대다(cam_webcam은 없다) → scripts/check_basecam.py")
     sys.exit(2)
 cam = m.camera("cam_webcam")
 half_v = np.radians(m.cam_fovy[cam.id]) / 2

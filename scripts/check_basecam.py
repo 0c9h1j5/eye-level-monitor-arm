@@ -1,4 +1,4 @@
-"""베이스 카메라(cam_base)와 ToF 센서 확인(D06-4 PR-B). 작성 최현준.
+"""베이스 카메라(cam_base, 외형 4차: 받침 앞 사선 면 안, 위 15°·수평 110°)와 ToF 센서 확인(D06-4 PR-B). 작성 최현준.
 
 장면 keyframe 5개마다
  1. cam_base에서 눈 2점(user_eyeball_l·r)과 어깨 2점(user_shoulder_l·r)까지 mj_ray를 쏴, 처음 닿는 것이 사람 몸이면 "보임",
@@ -33,7 +33,7 @@ def visible(m, d, cam_pos, point, person):
     """cam_pos에서 point로 쏜 광선이 처음 닿는 geom이 사람이면 (True, None), 아니면 (False, geom 이름)."""
     v = point - cam_pos
     gid = np.zeros(1, dtype=np.int32)
-    mujoco.mj_ray(m, d, cam_pos, v / np.linalg.norm(v), None, 1, -1, gid)
+    mujoco.mj_ray(m, d, cam_pos, v / np.linalg.norm(v), None, 1, m.body("arm_base").id, gid)   # 렌즈는 받침 앞면 안에 있어 받침 자신은 뺀다
     if gid[0] in person:
         return True, None
     return False, (m.geom(gid[0]).name if gid[0] >= 0 else "없음")
