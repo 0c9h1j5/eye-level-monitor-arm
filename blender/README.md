@@ -23,7 +23,7 @@ uv run python scripts/export_blender.py
 | `blender/build_scene.py` | JSON으로 Blender 장면을 생성·저장하고 EEVEE 렌더 10장과 그리드 1장을 출력하는 스크립트 |
 | `blender/monitor_arm_v3.blend` | 완성된 Blender 장면 파일(프레임 1~5에 자세 5개를 상수 보간 키프레임·타임라인 마커로 배치) |
 | `docs/img/blender_v3_<자세>_{side,persp}.png` | 자세 5개 × 옆(`+x` 쪽)·비스듬히(앞 왼쪽 위) 렌더 10장(1280×720, EEVEE) |
-| `docs/img/blender_v3_grid.png` | 5개 자세의 `persp`·`side` 렌더를 한 장에 모은 비교 그림 |
+| `docs/img/blender_v3_grid.png` | 5개 자세의 `persp`·`side` 렌더를 한 장에 모은 비교 그림(v3 시점의 기록, 외형 4차로 다시 렌더하지 않았다) |
 
 ## 장면 구성과 자세(프레임 1~5)
 
