@@ -1,8 +1,8 @@
 # D06-6 소프트웨어 구조 — 눈높이 자동 모니터암
 
-D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.9
+D06-6 · 소프트웨어 구조 · 작성 최현준 · 검토 최현준 · 상태 작성 · v1.10
 
-9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.8 · D06 v0.9 · D06-5 v1.4. `src/`의 틀은 이 표대로 만들었고 본문은 `raise NotImplementedError`다(`judge.py`, `motion.time_profile`, `fsm.py`의 기대기 출발 순서 전이는 구현).
+9일차 산출물(교안 `software.md`). 개발 기준 D03 v1.16 · D06 v0.13 · D06-5 v1.11 · D06-3 v0.8([D09](D09_development.md)). `src/`의 틀은 이 표대로 만들었고 본문은 `raise NotImplementedError`다(`judge.py`, `motion.time_profile`, `fsm.py`의 기대기 출발 순서 전이는 구현).
 
 ## 흐름
 
@@ -69,7 +69,7 @@ flowchart LR
 | 안전 | `safety.py` · `hold_command(model, data)` | 지금 자세 → 그 자세를 유지하는 data.ctrl(0으로 보내지 않음) | rad | R-11 |
 | 안전 | `safety.py` · `brake_command(state, joint_speed, still_s, probe)` | 상태, 관절 속도, 속도 0 지속 시간, S0 탐침 요청 → J2·J3 풀기·걸기 2개(확정, J4·J5 브레이크 없음) | rad/s, s | R-19, D06-5 브레이크 |
 | 상태 기계 | `fsm.py` · `Fsm.__init__()` | — → S0 설치·등록 상태 | — | D06-5 상태 |
-| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지 | s | D06-5 전이표 TR-01~58, 우선순위 |
+| 상태 기계 | `fsm.py` · `Fsm.step(obs)` | 관측 → 상태 이름, 행동, 메시지 | s | D06-5 전이표 TR-01~60, 우선순위 |
 | PC 알림 | `notify.py` · `show_popup(kind, text)` | 종류(제안·알림·경고·설치), 문구 → 화면 팝업 | — | R-17, D06 ⑦⑩ |
 | PC 알림 | `notify.py` · `heartbeat(t)` | 시각 → 팔에 보낼 생존 신호 | s | R-18, D06 ⑪ |
 | 기록 | `logger.py` · `log_event(path, t, event)` | 시각, 이벤트 → JSON 한 줄 | s | D06-5(상태가 바뀔 때) |
@@ -102,3 +102,4 @@ flowchart LR
 - v1.7: 2026-12-14 외형 4차 정렬. 웹캠을 카메라 2대로, 벽 감속 시간 계획 값을 4차 값으로 고쳤다.
 - v1.8: 2026-12-14 주인 결정(벽 없음 가정). `time_profile`·`gap_violation` 설명을 벽 있는 설치 옵션으로 고쳤다. 코드는 그대로.
 - v1.9: 2026-12-14 주인 승인(A안): 설치 9단계 개편에 맞춰 install 모듈의 설명 순서(장착 위치 이동 → 달림 감지 → 센서 인식 → 균형)를 D06-5 v1.11로 맞췄다. 함수 표·코드는 그대로(`install.py`는 빈 틀, 새 전이 TR-59·60도 코드 없음, `install.py` 머리말만 새 순서로).
+- v1.10: D09 개발 기준을 반영하고 상태 기계가 따를 전이표에 TR-59·60을 포함했다.
