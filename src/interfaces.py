@@ -25,7 +25,7 @@ class PostureEvents:
     posture_changed: bool
     head_forward: bool
     absent: bool
-    shoulder_forward: bool  # 어깨가 기준보다 앞으로 80 mm 넘게(R-13)
+    shoulder_forward: bool  # LeanDetector: 등록한 앉기보다 앞으로 80 mm 초과 3 s(R-13)
 
 
 @dataclass
@@ -70,3 +70,4 @@ class Command:
     message: str | None = None
     brake_release: tuple[bool, bool] | None = None  # J2·J3 풀기(True). 2026-12-09 주인 확정(J4·J5는 브레이크 없음)
     torque_limit: tuple[float, ...] | None = None  # S0 설치 중 관절 6개 구동 상한(N·m), 설계 토크 이하
+    warning_sound: bool = False  # R-17 PC 경고음 요청
