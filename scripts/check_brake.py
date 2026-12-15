@@ -1,4 +1,4 @@
-"""전원이 꺼지면 걸리는 브레이크 검토(2026-12-09 주인 선택: "investigate a power-off brake"). 브레이크 제안, 주인 확정 전.
+"""전원이 꺼지면 걸리는 브레이크 검토(2026-12-09 팀 선택: "investigate a power-off brake"). 브레이크 제안, 팀 확정 전.
 
 사용: uv run python scripts/check_brake.py
 1. 관절마다 걸어야 하는 토크: 끝 멈춤 상자(check_hold.STOPS) 안에서 2~7 kg, 균형 맞춘 뒤(코일·가스), 앞 출고 조임(가운데)에서 맞추기 전.

@@ -68,6 +68,6 @@ class Command:
     state: str  # "S0" | "S1" | "S2" | "S3" | "S4" | "S6" | "S7" | "S8" | "S9" | "S10"
     action: str  # "none" | "plan" | "move" | "hold" | "retreat"
     message: str | None = None
-    brake_release: tuple[bool, bool] | None = None  # J2·J3 풀기(True). 2026-12-09 주인 확정(J4·J5는 브레이크 없음)
+    brake_release: tuple[bool, bool] | None = None  # J2·J3 풀기(True). 2026-12-09 팀 확정(J4·J5는 브레이크 없음)
     torque_limit: tuple[float, ...] | None = None  # S0 설치 중 관절 6개 구동 상한(N·m), 설계 토크 이하
     warning_sound: bool = False  # R-17 PC 경고음 요청

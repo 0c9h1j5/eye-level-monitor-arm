@@ -1,5 +1,5 @@
 {
- "note": "같은 앞면 치수(J1 축→앞 끝 94 mm, 32° 단일 사선 글래스 패널)에서 꼬리 길이만 바꾼 세 가지와, 280 mm 에서 클램프만 바꾼 대안 하나. 대체 CAD(OpenCascade)로 만든 비교용 형상이고, 최종 Fusion·STL·JSON 은 280 mm 받침 + 앞·뒤 나사 클램프(주인이 줄인 아래턱 110 mm, 나사 간격 54 mm) 하나다. 꼬리 끝 면 = 클램프 뒤판 바깥 면, 책상 뒤 끝은 그보다 10 mm 앞",
+ "note": "같은 앞면 치수(J1 축→앞 끝 94 mm, 32° 단일 사선 글래스 패널)에서 꼬리 길이만 바꾼 세 가지와, 280 mm 에서 클램프만 바꾼 대안 하나. 대체 CAD(OpenCascade)로 만든 비교용 형상이고, 최종 Fusion·STL·JSON 은 280 mm 받침 + 앞·뒤 나사 클램프(팀이 줄인 아래턱 110 mm, 나사 간격 54 mm) 하나다. 꼬리 끝 면 = 클램프 뒤판 바깥 면, 책상 뒤 끝은 그보다 10 mm 앞",
  "default": "280",
  "variants": {
   "250": {
@@ -10,7 +10,7 @@
    "j1_world_y_m": 0.204,
    "white_volume_cm3": 1740.2,
    "clamp": {
-    "kind": "앞·뒤 나사 2개(주인이 줄인 짧은 아래턱 110 mm)",
+    "kind": "앞·뒤 나사 2개(팀이 줄인 짧은 아래턱 110 mm)",
     "screw_spacing_mm": 54.0,
     "spacing_direction": "앞뒤",
     "under_desk_depth_mm": 100.0,
@@ -35,7 +35,7 @@
    "j1_world_y_m": 0.174,
    "white_volume_cm3": 1913.4,
    "clamp": {
-    "kind": "앞·뒤 나사 2개(주인이 줄인 짧은 아래턱 110 mm)",
+    "kind": "앞·뒤 나사 2개(팀이 줄인 짧은 아래턱 110 mm)",
     "screw_spacing_mm": 54.0,
     "spacing_direction": "앞뒤",
     "under_desk_depth_mm": 100.0,
@@ -60,7 +60,7 @@
    "j1_world_y_m": 0.144,
    "white_volume_cm3": 2085.6,
    "clamp": {
-    "kind": "앞·뒤 나사 2개(주인이 줄인 짧은 아래턱 110 mm)",
+    "kind": "앞·뒤 나사 2개(팀이 줄인 짧은 아래턱 110 mm)",
     "screw_spacing_mm": 54.0,
     "spacing_direction": "앞뒤",
     "under_desk_depth_mm": 100.0,
