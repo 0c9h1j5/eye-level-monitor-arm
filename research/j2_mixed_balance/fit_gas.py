@@ -48,6 +48,6 @@ for name, S, Lext, Fmin, Fmax, src in PARTS:
     a, phi, b, F1 = best.x
     t, L, x, gam = mech.gas(u, a, phi, b, F1, X0, S, Lext)
     print(f"{name}: a {a*1e3:.1f} mm φA {np.degrees(phi):.1f}° b {b*1e3:.1f} mm F1 {F1:.0f} N → 잔여 최대 {np.abs(f-t).max():.2f} N·m"
-          f" · 압축 {x.min()*1e3:.1f}~{x.max()*1e3:.1f}/{S*1e3:.0f} mm · γ {np.degrees(gam.min()):.1f}~{np.degrees(gam.max()):.1f}° · 힘 최대 {F1*(1+(X0-1)*x.max()/S):.0f} N")
+          f" · 압축 {x.min()*1e3:.1f}~{x.max()*1e3:.1f}/{S*1e3:.0f} mm · γ {np.degrees(gam.min()):.1f}~{np.degrees(gam.max()):.1f}° · 힘 최대 {F1*(1+(X0-1)*(x.max()-0.005)/(S-0.010)):.0f} N")
     out[name] = dict(p=best.x.tolist(), S=S, Lext=Lext, Fmin=Fmin, Fmax=Fmax, src=src, res=float(np.abs(f - t).max()))
 json.dump(out, open("gas_fit.json", "w"), ensure_ascii=False, indent=1)

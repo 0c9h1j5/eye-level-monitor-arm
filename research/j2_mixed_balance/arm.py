@@ -40,6 +40,9 @@ def build(reloc=True):
         m.body_ipos[b] = (m0 * p0 + add * padd) / (m0 + add)
         m.body_inertia[b] = m.body_inertia[b] + add * np.array([(padd[2] - m.body_ipos[b][2]) ** 2] * 2 + [0.0])
         m.body_mass[m.body("j1_link").id] += 3.36
+    # 모니터 몸체는 컴파일 때 sameframe=1(관성 프레임 = 몸체 프레임)이라 body_ipos만 바꾸면 무게중심 이동이 계산에 반영되지 않는다.
+    # 무게중심 공차를 넣으려면 sameframe=0으로 둔다(공칭 ipos=0, iquat=1이라 공칭 결과는 같다). 2026-12-16 재검토 지적으로 고침.
+    m.body_sameframe[m.body("monitor").id] = 0
     s.reloc = reloc
     return s
 
@@ -59,9 +62,35 @@ def gravity(s, Q, kg, com=(0, 0, 0)):
     return G[:, 1] - G[:, 2], G[:, 2], G
 
 
-def coords_inertia(s, Q, kg=7.0):
+CORNERS = [tuple(0.03 * np.array(c)) for c in np.array(np.meshgrid([-1, 1], [-1, 1], [-1, 1])).T.reshape(-1, 3)]
+
+
+def basis(s, W):
+    """정적 중력 토크의 선형 기저. 고정 자세에서 중력 토크는 모니터 질량 m과 m·c(무게중심 이동 c)에 선형이다.
+    τ(m, c) = A + m·(U + Σ c_i·D_i).  A: 모니터 질량 거의 0, U: 1 kg 공칭, D_i: 1 kg에서 c_i=30 mm 이동의 변화/0.03."""
+    eps = 1e-6
+    A = arm_gravity(s, W, eps)
+    G1 = arm_gravity(s, W, 1.0)
+    U = (G1 - A) / (1 - eps)
+    D = [(arm_gravity(s, W, 1.0, tuple(0.03 * np.eye(3)[i])) - G1) / 0.03 for i in range(3)]
+    return A, U, D
+
+
+def arm_gravity(s, W, kg, com=(0, 0, 0)):
+    return gravity(s, W, kg, com)[2]
+
+
+def static_from_basis(B, kg, com):
+    A, U, D = B
+    return A + kg * (U + sum(c * d for c, d in zip(com, D)))
+
+
+def coords_inertia(s, Q, kg=7.0, com=(0, 0, 0)):
     """(q2, u) 좌표 관성 대각 최대: J2' = M22 − 2M23 + M33, Ju = M33 (+ 결합항 M'2u 최대)."""
-    s.ct.set_payload(s.m, kg)
+    s.ct.set_payload(s.m, max(kg, 1e-6))
+    mb = s.m.body("monitor").id
+    old = s.m.body_ipos[mb].copy()
+    s.m.body_ipos[mb] = old + np.array(com)
     M = np.zeros((s.m.nv, s.m.nv))
     a = b = c = 0.0
     for q in Q:
@@ -71,6 +100,7 @@ def coords_inertia(s, Q, kg=7.0):
         a = max(a, M[1, 1] - 2 * M[1, 2] + M[2, 2])
         b = max(b, M[2, 2])
         c = max(c, abs(M[1, 2] - M[2, 2]))
+    s.m.body_ipos[mb] = old
     return a, b, c
 
 
@@ -82,10 +112,11 @@ def omega_qu(s, key):
     return ((np.abs(seg[:, 1]) / frac).max() * 2 / T, (np.abs(seg[:, 1] + seg[:, 2]) / frac).max() * 2 / T)
 
 
-def dynamic(s, keys=REAL, kg=7.0):
-    """정지 동적 토크 계수(N·m·s): 관성 × 최고 각속도. t_stop로 나눠 쓴다. 결합항은 절댓값으로 더한 보수값."""
+def dynamic(s, keys=REAL, kg=7.0, coms=((0, 0, 0),)):
+    """정지 동적 토크 계수(N·m·s): 관성 × 최고 각속도. t_stop로 나눠 쓴다. 결합항은 절댓값으로 더한 보수값.
+    관성은 그 무게(kg)로 계산하고, coms를 주면 무게중심 위치별 최댓값(관성은 c에 대해 볼록이라 상자 모서리가 최대)."""
     Q = samples(s, keys)
-    I2, Iu, C = coords_inertia(s, Q, kg)
+    I2, Iu, C = np.max([coords_inertia(s, Q, kg, c) for c in coms], axis=0)
     w2, wu = np.max([omega_qu(s, k) for k in keys], axis=0)
     return {"I2": I2, "Iu": Iu, "C": C, "w2": w2, "wu": wu,
             "k2": I2 * w2 + C * wu, "ku": Iu * wu + C * w2}
