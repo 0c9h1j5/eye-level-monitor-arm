@@ -1,6 +1,6 @@
 # D07 장면 구성표 — 눈높이 자동 모니터암
 
-D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 초안 · v0.9 · 파일 scenes/desk.xml
+D07 · 장면 구성표 · 작성 최현준 · 검토 최현준 · 상태 초안 · v0.10 · 파일 scenes/desk.xml
 
 장면 v0은 움직임 없이 무대만 놓는다. 사람을 따라 움직이기, 인식, 안전 감시 같은 동작 코드는 04 Development 단계부터 만든다.
 
@@ -65,7 +65,7 @@ keyframe에 넣는 값
 
 ## 장면 그림
 
-`uv run python scripts/render_scene.py`로 만든다(사람 오른쪽·뒤에서 본 그림, 벽 쪽 위에서 모니터암이 보이게 본 그림, 앉기 자세의 베이스 카메라(`cam_base`) 그림).
+`uv run python scripts/render_scene.py`로 만든다. 모두 **외형 4차 장면**(`scenes/desk.xml`이 `models/monitor_arm_v4.xml`을 불러옴)에서 그렸다(사람 오른쪽·뒤에서 본 그림, 벽 쪽 위에서 모니터암이 보이게 본 그림, 앉기 자세의 받침 카메라 `cam_base`·모니터 위 카메라 `cam_monitor` 그림).
 
 <table>
 <tr><th width="140" align="left">자세</th><th width="370" align="left">사람 쪽에서 본 그림</th><th width="370" align="left">모니터암이 보이는 그림</th></tr>
@@ -76,9 +76,36 @@ keyframe에 넣는 값
 <tr><td>4 head_forward</td><td><a href="img/scene_v0_head_forward.png">img/scene_v0_head_forward.png</a></td><td><a href="img/scene_v0_head_forward_arm.png">img/scene_v0_head_forward_arm.png</a></td></tr>
 </table>
 
-베이스 카메라(`cam_base`)가 앉기 자세에서 본 그림: ![베이스 카메라 그림](img/scene_v0_cam_base.png)
+카메라 2대가 앉기 자세에서 본 그림(카메라 위치·각도는 `models/monitor_arm_v4.xml` 그대로다). `cam_base`는 1280×720(수평 110°), `cam_monitor`는 1280×737(78°×50°)로 그렸다.
 
-Blender 재렌더(팔 관절·기둥·ToF 광선·스프링 고리·사람 몸 전체)와 한 장 요약: [D06-4_summary.html](D06-4_summary.html), [img/blender_v3_grid.png](img/blender_v3_grid.png)(v3 시점의 그림, 4차로 다시 그리지 않았다).
+| 받침 카메라 `cam_base`(위 15°, 수평 110°) | 모니터 위 카메라 `cam_monitor`(아래 7°, 78°×50°) |
+|---|---|
+| ![받침 카메라 그림](img/scene_v0_cam_base.png) | ![모니터 위 카메라 그림](img/scene_v0_cam_monitor.png) |
+
+옛 v3 장면의 모니터 위 웹캠 그림 [img/scene_v0_cam_webcam.png](img/scene_v0_cam_webcam.png)는 이력으로만 남긴다(v3 시점, 외형 4차에는 `cam_webcam`이 없고 `cam_monitor`가 대신한다).
+
+### 자세별 카메라 가시성(`scripts/check_cam_visibility.py`)
+
+5자세마다 두 카메라 시점을 분할 렌더링(픽셀마다 맨 앞 물체)해, 눈 2점과 양쪽 어깨 2점이 화면에 찍히는 자리 둘레 반지름 25 mm 원판을 본다. 점보다 20 mm 넘게 앞에서 사람 몸이 아닌 물체가 맨 앞으로 찍힌 픽셀이 가림이다(점 뒤의 배경·바닥은 가림이 아니다). 화면 안 원판이 절반 미만이면 시야 밖이다. 가림 비율은 원판 픽셀 중 가림 픽셀의 비율이며 대략의 값이다. **카메라 위치는 바꾸지 않고 재기만 했다**(결과가 어긋나도 위치 변경은 별도 결정).
+
+| 카메라 | 자세 | 눈 L | 눈 R | 어깨 L | 어깨 R |
+|---|---|---|---|---|---|
+| cam_base | sit | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% |
+| cam_base | lean | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% |
+| cam_base | recline | 보임 · 가림 0% | 보임 · 가림 0% | 가림 36% (item_keyboard_geom) | 가림 36% (item_keyboard_geom) |
+| cam_base | stand | 시야 밖 | 시야 밖 | 보임 · 가림 0% | 보임 · 가림 0% |
+| cam_base | head_forward | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% |
+| cam_monitor | sit | 보임 · 가림 0% | 보임 · 가림 0% | 시야 밖 | 시야 밖 |
+| cam_monitor | lean | 보임 · 가림 0% | 보임 · 가림 0% | 시야 밖 | 시야 밖 |
+| cam_monitor | recline | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% |
+| cam_monitor | stand | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% |
+| cam_monitor | head_forward | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% | 보임 · 가림 0% |
+
+- 눈은 두 카메라 모두 5자세에서 가림 없이 보인다. 예외로 `cam_base`는 서기에서 눈이 시야 밖이다(`check_basecam.py`의 640×480 판정과 같은 방향의 결과, 여유각 -1.1°).
+- 어깨는 `cam_base`가 기대기에서 키보드에 약 36% 가려지고, `cam_monitor`는 앉기·숙이기에서 어깨가 시야 밖이다.
+- 이 표는 시야와 가림만 잰 것이며 눈·어깨 인식 성능이 아니다.
+
+Blender 재렌더(팔 관절·기둥·ToF 광선·스프링 고리·사람 몸 전체)와 한 장 요약: [D06-4_summary.html](D06-4_summary.html), [img/blender_v3_grid.png](img/blender_v3_grid.png)(**v3 시점의 기록**이다. 외형 4차로 다시 렌더하지 않았고 4차 모양과 다르다).
 
 모니터암이 움직이는 모습은 `docs/media/demo_motion_back.gif`, `docs/media/demo_motion_arm.gif`(보기용 데모, 판정 아님)에 있다.
 
@@ -104,3 +131,4 @@ Blender 재렌더(팔 관절·기둥·ToF 광선·스프링 고리·사람 몸 �
 - 2026-12-07 v0.7 (D06-4 PR-B·C): 로봇 모델 줄을 "장면이 v3를 불러온다"로 고치고(x -0.45, 손목 뒤 56 mm), 클램프 표시를 x -0.25 → -0.45로 옮겼다. 센서 줄의 모니터 위 웹캠(`cam_webcam`)을 지우고 베이스 카메라·ToF 2개·엔코더·토크 추정으로 바꿨다. keyframe 관절각은 v3 해(lean·head_forward는 간격을 지키는 최대 거리 해, head_forward는 J2 토크 한도 안의 J1 +1.72 rad 해)다. 지운 문장: "장면 파일은 아직 4일차의 V3 원본을 불러온다", "cam_webcam: 모니터 화면 밖 … 12° 아래로 숙인다", 앉기 자세 웹캠 그림.
 - 2026-12-14 외형 4차 정렬(팀 지시): 로봇 모델 줄을 v3(윗팔 450·아래팔 300, x -0.45)에서 외형 4차(385·302, J1 (0, 0.174, 0.72), 받침 280 mm)로, 작업 물체 줄을 4차 충돌 형상으로, 고정물 줄의 클램프 표시를 없애고 뒷벽 R-09 비호환을, 센서 줄을 카메라 2대(받침 위 15°·110°, 모니터 아래 7°·78°×50°)로, 자세 표를 4차 눈 위치·눈–화면 거리(530/516/580/599/507 mm)·기대기 32°로 고쳤다. 지운 문장: "클램프(베이스 축)는 책상 뒤 끝에서 80 mm 안쪽, x = -0.45 m", "베이스 카메라 cam_base: 팔 받침 옆(x -0.15 m)의 짧은 기둥(높이 0.15 m) 위 … fovy 75° … 최소 여유 +17.7°", 기대기 눈 (-0.62, 0.99)·뒤로 14°.
 - 2026-12-14 v0.9 팀 결정(벽 없음 가정): 뒷벽을 "벽 있는 설치 옵션용, 기본 전제는 벽 없음"으로 표시했다. 장면 파일은 그대로다.
+- 2026-12-15 v0.10 장면 그림 v4 갱신: 5자세 × 2장(`scene_v0_*`)과 앉기 `cam_base` 그림을 외형 4차 장면으로 다시 그리고 `cam_monitor` 앉기 그림을 더했다. 5자세 카메라 가시성 표(`scripts/check_cam_visibility.py`)를 더했다. `scene_v0_cam_webcam.png`는 v3 이력으로 표시, `blender_v3_grid.png`와 `D06-4_summary.html`은 재렌더 없이 v3 시점 기록으로 표시했다. 장면 파일·카메라 위치는 그대로다.
