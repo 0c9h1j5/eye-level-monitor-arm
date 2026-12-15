@@ -105,6 +105,23 @@ keyframe에 넣는 값
 - 어깨는 `cam_base`가 기대기에서 키보드에 약 36% 가려지고, `cam_monitor`는 앉기·숙이기에서 어깨가 시야 밖이다.
 - 이 표는 시야와 가림만 잰 것이며 눈·어깨 인식 성능이 아니다.
 
+**화면 전체 구조물 비율**(위 눈·어깨 둘레 값과 다른 값이다): 같은 분할 렌더(`scripts/check_cam_visibility.py --frame`)에서 화면 전체 픽셀 중 맨 앞이 팔(받침·링크·손목) 또는 모니터(몸체·VESA 판·모니터 위 카메라 몸체)인 픽셀의 비율이다. 책상·물건·의자·벽·바닥·사람·배경은 구조물로 세지 않고, 카메라가 달린 자기 몸체도 시야에 들어오면 센다.
+
+| 카메라 | 자세 | 팔 | 모니터 | 구조물 합 |
+|---|---|---|---|---|
+| cam_base | sit | 0.2% | 0.0% | 0.2% |
+| cam_base | lean | 0.0% | 0.0% | 0.0% |
+| cam_base | recline | 0.3% | 6.2% | 6.5% |
+| cam_base | stand | 0.2% | 0.0% | 0.2% |
+| cam_base | head_forward | 0.2% | 0.0% | 0.2% |
+| cam_monitor | sit | 0.1% | 0.0% | 0.1% |
+| cam_monitor | lean | 0.1% | 0.0% | 0.1% |
+| cam_monitor | recline | 0.1% | 0.0% | 0.1% |
+| cam_monitor | stand | 0.1% | 0.0% | 0.1% |
+| cam_monitor | head_forward | 0.1% | 0.0% | 0.1% |
+
+- 구조물이 화면을 가리는 비율은 `cam_base` 기대기(모니터 6.2%)를 빼면 모든 경우 0.3% 이하다.
+
 Blender 재렌더(팔 관절·기둥·ToF 광선·스프링 고리·사람 몸 전체)와 한 장 요약: [D06-4_summary.html](D06-4_summary.html), [img/blender_v3_grid.png](img/blender_v3_grid.png)(**v3 시점의 기록**이다. 외형 4차로 다시 렌더하지 않았고 4차 모양과 다르다).
 
 모니터암이 움직이는 모습은 `docs/media/demo_motion_back.gif`, `docs/media/demo_motion_arm.gif`(보기용 데모, 판정 아님)에 있다.
