@@ -5,7 +5,9 @@
 맨 앞으로 찍힌 픽셀을 가림으로 센다(점 뒤의 바닥·벽·몸 가장자리 밖 배경은 가림이 아니다). 점이 화면 밖이면 시야 밖이다.
 가림 비율 = 원판 픽셀 중 가림 픽셀의 비율. 카메라 위치는 바꾸지 않고 재기만 한다.
 화면 비율은 D06-4 사양대로다: cam_base 수평 110° × 수직 약 77.6°(16:9), cam_monitor 78° × 50°.
-사용: uv run python scripts/check_cam_visibility.py [--md]   (--md이면 문서에 붙일 표를 낸다)
+화면 전체 구조물 비율(--frame): 분할 렌더에서 화면 전체 픽셀 중 맨 앞이 팔(받침·링크·손목)인 픽셀, 모니터(몸체·VESA 판·모니터 위 카메라 몸체)인 픽셀의 비율을
+눈·어깨 둘레 값과 따로 낸다. 책상·물건·의자·벽·바닥·사람·배경은 구조물이 아니다. 카메라가 달린 자기 몸체도 시야에 들어오면 센다.
+사용: uv run python scripts/check_cam_visibility.py [--md] [--frame]   (--md이면 문서에 붙일 표를 낸다)
 종료 코드는 항상 0이다(측정만 한다).
 """
 import sys
@@ -81,7 +83,46 @@ def measure(m, d, renderer, cam, name, person_ids, w, h):
     return out
 
 
+ARM_BODIES = {"arm_base", "j1_link", "j2_link", "j3_link", "j4_wrist", "j5_wrist"}
+MONITOR_BODIES = {"monitor_mount", "monitor", "top_camera"}
+
+
+def frame_ratios(m, d, renderer, name):
+    """화면 전체 픽셀 중 맨 앞이 팔·모니터인 비율(%)."""
+    renderer.enable_segmentation_rendering()
+    renderer.update_scene(d, camera=name)
+    seg = renderer.render()[:, :, 0]
+    renderer.disable_segmentation_rendering()
+    arm = mon = 0
+    for g in np.unique(seg[seg >= 0]):
+        n = int((seg == g).sum())
+        b = m.body(m.geom_bodyid[g]).name
+        if b in ARM_BODIES:
+            arm += n
+        elif b in MONITOR_BODIES:
+            mon += n
+    total = seg.size
+    return 100 * arm / total, 100 * mon / total
+
+
+def frame_table(m, d):
+    print("| 카메라 | 자세 | 팔 | 모니터 | 구조물 합 |")
+    print("|---|---|---|---|---|")
+    for cname in ("cam_base", "cam_monitor"):
+        w, h = SIZES[cname]
+        with mujoco.Renderer(m, h, w) as r:
+            for i, k in enumerate(KEYS):
+                mujoco.mj_resetDataKeyframe(m, d, i)
+                mujoco.mj_forward(m, d)
+                a, mo = frame_ratios(m, d, r, cname)
+                print(f"| {cname} | {k} | {a:.1f}% | {mo:.1f}% | {a + mo:.1f}% |")
+
+
 def main(argv):
+    if "--frame" in argv:
+        mm = mujoco.MjModel.from_xml_path(str(ROOT / "scenes/desk.xml"))
+        frame_table(mm, mujoco.MjData(mm))
+        return 0
     md = "--md" in argv
     m = mujoco.MjModel.from_xml_path(str(ROOT / "scenes/desk.xml"))
     d = mujoco.MjData(m)
