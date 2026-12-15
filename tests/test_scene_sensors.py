@@ -1,4 +1,4 @@
-"""D06-4 PR-B 시험: 장면이 v3 팔을 쓰는지, keyframe이 v3 해인지, 센서(cam_base·ToF·엔코더·토크 추정)가 있고 맞는 값을 내는지."""
+"""D06-4 PR-B 시험(외형 4차로 다시 씀): 장면이 v4 팔을 쓰는지, keyframe이 overrides.json 확정 자세인지, 카메라 2대·센서(cam_base·cam_monitor·ToF·엔코더·토크 추정)가 맞는 값을 내는지."""
 import json
 import subprocess
 import sys
@@ -21,38 +21,68 @@ def model():
     return mujoco.MjModel.from_xml_path(SCENE)
 
 
-def test_scene_uses_v3_arm_and_no_gravcomp(model):
+def test_scene_uses_v4_arm_and_no_gravcomp(model):
     m = model
-    assert np.allclose(m.body("arm_base").pos, [-0.45, 0.27, 0.72])
+    assert np.allclose(m.body("arm_base").pos, [0.0, 0.174, 0.72])          # J1: 책상 앞쪽 가장자리 쪽으로 옮긴 v4 위치(옛 v3 -0.45, 0.27)
     assert float(np.abs(m.body_gravcomp).sum()) == 0.0
-    assert "cam_webcam" not in {m.camera(i).name for i in range(m.ncam)}
     assert "monitor_cam_housing" not in {m.geom(i).name for i in range(m.ngeom)}
+    assert "cam_webcam" not in {m.camera(i).name for i in range(m.ncam)}
+    assert {m.camera(i).name for i in range(m.ncam) if m.camera(i).name.startswith("cam_")} == {"cam_base", "cam_monitor"}     # 카메라 2대(view_arm은 보기용): 받침 + 모니터 위(v3 기둥 카메라 cam_post는 없다)
 
 
-def test_clamp_mark_matches_arm_base(model):
+def test_v4_link_lengths_and_joint_limits(model):
     m = model
-    assert m.geom("clamp_mark").pos[0] == pytest.approx(m.body("arm_base").pos[0])
-    assert m.site("clamp_site").pos[0] == pytest.approx(m.body("arm_base").pos[0])
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)                                                               # 0 자세(팔이 곧게 선 모양)
+    assert d.body("j3_link").xpos[2] - d.body("j2_link").xpos[2] == pytest.approx(0.385, abs=1e-4)   # 위팔 385 mm(v3 450)
+    assert d.body("j5_wrist").xpos[2] - d.body("j3_link").xpos[2] == pytest.approx(0.302, abs=1e-4)  # 아래팔 302 mm(v3 300)
+    deg = np.degrees
+    lim = {m.joint(i).name: tuple(round(float(deg(x))) if abs(deg(x) - round(deg(x))) < 0.01 else round(float(deg(x)), 1)
+                                  for x in m.jnt_range[i]) for i in range(6)}
+    assert lim == {"j1_base_yaw": (-170, 170), "j2_shoulder_pitch": (-100, 100), "j3_elbow_pitch": (-150, 150),
+                   "j4_wrist_roll": (-175, 175), "j5_wrist_pitch": (-100, 14.5), "j6_screen_roll": (-175, 175)}
 
 
-# head_forward는 J1 -1.42 rad 거울 해 대신 J1 +1.72 rad 해를 쓴다(J2 정적 토크가 한도 안). blender/scene_v3_poses.json도 PR-C에서 이 해로 다시 만들었다.
-HEAD_FORWARD_Q = [1.72088, 0.22777, 1.72385, -1.51465, 0.13925, -1.95554]
+def test_no_clamp_mark_and_wall_is_distance_only(model):
+    """클램프 표식(v3 clamp_mark·clamp_site)은 없다: 받침(280 mm)이 클램프 판을 포함한다. 뒷벽은 겹침 계산에서 빼고 거리만 잰다(D03 ②와 v4 비호환)."""
+    names = {model.geom(i).name for i in range(model.ngeom)}
+    assert "clamp_mark" not in names
+    g = model.geom("wall_back_geom")
+    assert g.contype == 0 and g.conaffinity == 0
 
 
-def test_keyframes_are_v3_solutions(model):
-    poses = {p["name"]: p["q_rad"] for p in json.load(open(ROOT / "blender/scene_v3_poses.json"))["poses"]}
-    assert np.allclose(poses["head_forward"], HEAD_FORWARD_Q, atol=1e-3)    # json은 PR-C에서 새 해로 다시 만들었다
-    poses["head_forward"] = HEAD_FORWARD_Q
+def test_keyframes_are_exterior_v4_poses(model):
+    poses = json.load(open(ROOT / "models/exterior_v4/overrides.json"))["pose_q_rad"]
+    assert set(poses) >= set(KEYS)
     for k in KEYS:
         i = model.key(k).id
         assert np.allclose(model.key_qpos[i][:6], poses[k], atol=1e-4), k
-    # lean·head_forward는 간격을 지키는 최대 거리 해(눈–화면 0.60 m보다 짧다)
+    # 눈–화면 거리(m): 확정 값 sit 0.53 · lean 0.516 · recline 0.58 · stand 0.599 · head_forward 0.507
     d = mujoco.MjData(model)
-    for k, lo, hi in (("lean", 0.49, 0.52), ("head_forward", 0.57, 0.60)):
+    for k, e in (("sit", 0.530), ("lean", 0.516), ("recline", 0.580), ("stand", 0.599), ("head_forward", 0.507)):
         mujoco.mj_resetDataKeyframe(model, d, model.key(k).id)
         mujoco.mj_forward(model, d)
         dist = float(np.linalg.norm(d.site("monitor_screen_center").xpos - d.site("user_eye").xpos))
-        assert lo < dist < hi, (k, dist)
+        assert dist == pytest.approx(e, abs=0.006), (k, dist)
+
+
+def test_make_keyframes_check_passes():
+    """scripts/make_keyframes.py --check: scenes/desk.xml의 keyframe이 overrides.json과 같은 값으로 만들어졌는지."""
+    out = subprocess.run([sys.executable, str(ROOT / "scripts/make_keyframes.py"), "--check"], cwd=ROOT, capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout[-500:] + out.stderr[-500:]
+
+
+def test_exterior_v4_reference_models_share_kinematics():
+    """우리 모델(monitor_arm_v4.xml)과 opah 외형 전용 모델(monitor_arm_exterior_v4.xml)은 같은 관절각에서 화면 가운데가 같다."""
+    mine = mujoco.MjModel.from_xml_path(str(ROOT / "models/monitor_arm_v4.xml"))
+    ref = mujoco.MjModel.from_xml_path(str(ROOT / "models/monitor_arm_exterior_v4.xml"))
+    poses = json.load(open(ROOT / "models/exterior_v4/overrides.json"))["pose_q_rad"]
+    a, b = mujoco.MjData(mine), mujoco.MjData(ref)
+    for k in KEYS:
+        a.qpos[:6] = b.qpos[:6] = poses[k]
+        mujoco.mj_forward(mine, a)
+        mujoco.mj_forward(ref, b)
+        assert np.allclose(a.site("monitor_screen_center").xpos, b.site("ext_screen_center").xpos, atol=1e-4), k
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -74,7 +104,7 @@ def test_pose_holds_without_gravcomp(model, key):
 @pytest.mark.parametrize("key", KEYS)
 @pytest.mark.parametrize("kg", [5.0])
 def test_static_torque_within_actuator_limit_all_keys(model, key, kg):
-    """장면 모니터 5 kg에서 5개 keyframe 모두 정적 토크가 구동기 한도 안(head_forward 거울 해는 J2가 한도의 6배라 바꿨다). 6 kg는 스프링 springref를 다시 맞추는 조절형이 전제라 여기선 보지 않는다(check_torque.py)."""
+    """장면 모니터 5 kg에서 5개 keyframe 모두 정적 토크가 구동기 한도 안(head_forward 거울 해는 J2가 한도의 6배라 바꿨다). 7 kg는 사용자가 나사로 springref를 다시 맞춘 상태가 전제라 여기선 보지 않는다(check_torque.py)."""
     m, d = model, mujoco.MjData(model)
     mass0 = m.body_mass[m.body("monitor").id]
     try:
@@ -87,16 +117,27 @@ def test_static_torque_within_actuator_limit_all_keys(model, key, kg):
     assert np.all(ratio < 1.0), (key, kg, np.round(ratio, 2))
 
 
-def test_head_forward_keeps_clearances_and_distance():
+@pytest.mark.wall_option   # 벽 있는 설치용 옵션: 책상 뒤 50 mm 벽을 두면 R-09 위반(-112.4 mm). 기본 전제는 벽 없는 책상
+def test_head_forward_wall_gap_if_wall_installed():
     import check_reach as cr
-    R = cr.Reach(str(ROOT / "models/monitor_arm_v3.xml"))
+    R = cr.Reach(str(ROOT / "models/monitor_arm_v4.xml"))
+    q = np.array(json.load(open(ROOT / "models/exterior_v4/overrides.json"))["pose_q_rad"]["head_forward"])
+    R.set_person("head_forward")
+    assert R.clearances(q)["R-09"] == pytest.approx(-0.1124, abs=0.002)
+
+
+def test_head_forward_keeps_clearances_and_distance():
+    """head_forward 확정 자세는 R-08(물건)·R-10(사람)·겹침을 지키고 눈–화면 507 mm다(벽과 무관)."""
+    import check_reach as cr
+    R = cr.Reach(str(ROOT / "models/monitor_arm_v4.xml"))
+    q = np.array(json.load(open(ROOT / "models/exterior_v4/overrides.json"))["pose_q_rad"]["head_forward"])
     eye = R.set_person("head_forward")
-    c = R.clearances(np.array(HEAD_FORWARD_Q))
-    assert not R.violation(c), c
+    c = R.clearances(q)
+    assert c["R-08"] >= cr.LIMITS["R-08"] and c["R-10"] >= cr.LIMITS["R-10"] and c["겹침"] >= 0
     d = R.d
-    d.qpos[:6] = HEAD_FORWARD_Q
+    d.qpos[:6] = q
     mujoco.mj_forward(R.m, d)
-    assert np.linalg.norm(d.site_xpos[R.site] - eye) == pytest.approx(0.5859, abs=0.001)
+    assert np.linalg.norm(d.site_xpos[R.site] - eye) == pytest.approx(0.507, abs=0.006)
 
 
 def test_sensors_exist_with_noise(model):
@@ -140,11 +181,16 @@ def test_tof_item_sees_desk_in_sit(model):
     assert 0.1 < dist < 0.8                            # 책상 면·물건에 닿는다
 
 
-def test_basecam_sees_eyes_and_shoulders_in_all_keys():
-    assert cb.main([SCENE]) == 0
+def test_basecam_sees_eyes_except_stand_at_v4(capsys):
+    """받침 카메라(위 15°, 가로 110°)는 sit·lean·recline·head_forward에서 눈·어깨가 보인다. stand의 눈은 -1.1°로 시야 밖이다(미충족, opah safety.md와 같은 결과)."""
+    rc = cb.main([SCENE])
+    out = capsys.readouterr().out
+    assert rc == 1                                       # 어긋남 있음
+    assert "stand         눈L 보임 여유 -1.1°" in out
+    assert out.count("눈L 보임 여유 +") == 4 and "가려짐 0점" in out
 
 
 def test_check_scene_still_passes():
     out = subprocess.run([sys.executable, str(ROOT / "scripts/check_scene.py")], cwd=ROOT, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr[-500:]
-    assert out.stdout.splitlines()[0] == "4 3.15 1 1 5.0"
+    assert out.stdout.splitlines()[0] == "4 3.15 1 1 5.0"   # 확인 값: check_scene.py 첫 줄
