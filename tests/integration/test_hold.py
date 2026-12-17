@@ -1,42 +1,207 @@
-"""전원 없이 스프링이 받치는지(check_hold.py)와 일찍 감지(check_paths.py)의 회귀 시험."""
+"""정지 확인, 전원 선택, 휴식 목표와 구동 차단 순서."""
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
-import check_hold as h   # noqa: E402
+from eye_level_arm.decision.fsm import Fsm
+from eye_level_arm.io.pc import PCLink
+from eye_level_arm.interfaces import Clearances, SelfCheck
+from eye_level_arm.safety.safety import gap_violation
+
+ROOT = Path(__file__).resolve().parents[2]
+REST = (None, 75, -142.5, 0, -100, None)
 
 
-@pytest.mark.parametrize("kind", ["coil", "gas"])
-def test_max_setting_net_torque_positive_but_arm_still_sags_at_v4(kind):
-    s = {j: h.setting_for(kind, j, 7.0, "up") for j in (1, 2)}
-    for kg in (0.0, 2.0, 7.0):
-        for j in (1, 2):
-            assert h.net(kind, j, s[j], kg).min() >= -1e-6
-        # v3와 달리 외형 4차에서는 J2·J3 스프링을 최대로 조여도 전원이 꺼지면 처진다(쓸 수 있는 처짐 한도 -20 mm 밖):
-        # 처짐은 sit에서 약 -70~-133 mm. 이 한계는 숨기지 않고 못 박는다. 이것이 J2·J3 브레이크(확정)를 쓰는 이유다.
-        drop = h.unpowered_drop(kind, s, kg, "sit")[1]
-        assert drop < -20
+@pytest.fixture(params=["S1", "S2", "S3", "S10"])
+def arm(request):
+    f = Fsm()
+    f.state = request.param
+    return f
 
 
-@pytest.mark.parametrize("kind", ["coil", "gas"])
-def test_balanced_setting_does_not_hold_unpowered(kind):
-    """한계를 그대로 기록한다: 맞춘 뒤에는 마찰 없이 처진다."""
-    s = {j: h.setting_for(kind, j, 7.0, "mid") for j in (1, 2)}
-    assert h.unpowered_drop(kind, s, 7.0, "sit")[1] < -50
+def test_usb_loss_stop_external_descent_reconnect(arm, sample):
+    pc = PCLink()
+    pc.receive(2.0)
+    c = arm.step(sample(2.4, last_heartbeat_s=pc.last_heartbeat_s, stopped=False, palm=True))
+    assert (c.state, c.action, c.power, c.stop_by_s) == ("S6", "hold", "external", 3.0)
+    c = arm.step(sample(3, last_heartbeat_s=2))
+    assert (c.action, c.rest_deg, c.power) == ("descend", REST, "external")
+    assert c.remaining_s is None
+    assert arm.step(sample(12, last_heartbeat_s=2, at_rest=True)).action == "hold"
+    pc.receive(13)
+    c = arm.step(sample(13, last_heartbeat_s=pc.last_heartbeat_s, palm=True, at_rest=True))
+    assert (c.state, c.action, c.power) == ("S6", "hold", "external")
+    assert arm.step(sample(14, at_rest=True)).state == "S6"
+    assert arm.step(sample(15, at_rest=True, palm=True)).state == "S1"
 
 
-@pytest.mark.parametrize("kind", ["coil", "gas"])
-def test_never_sag_setting_exceeds_motor_rule_at_7kg(kind):
-    stop = h.stop_torque()
-    lim = h.ct.RULE * h.ct.available(h.ct.NEMA23_EG23)
-    assert max(h.motor_design(kind, j, h.setting_for(kind, j, 7.0, "up"), 7.0, stop) for j in (1, 2)) > lim
+def test_no_descent_until_stopped_even_past_deadline(arm, sample):
+    arm.step(sample(0.4, last_heartbeat_s=0, stopped=False))
+    c = arm.step(sample(1.01, last_heartbeat_s=0, stopped=False))
+    assert c.action == "hold" and c.warning_sound and c.stop_by_s == 1.0
+
+
+def test_outage_overrides_link_loss_and_requires_arrival(arm, sample):
+    def step(t, **kw):
+        return arm.step(sample(t, external_power=False, last_heartbeat_s=None, **kw))
+    c = step(0, stopped=False)
+    assert (c.action, c.power) == ("hold", "reserve")
+    c = step(1)
+    assert (c.action, c.rest_deg, c.remaining_s) == ("descend", REST, 8)
+    assert step(8.999).action == "descend"
+    assert step(9, at_rest=False).action != "power_off"
+    c = step(10, at_rest=True)
+    assert (c.action, c.power) == ("power_off", "off")
+    assert arm.step(sample(11, palm=True)).action == "power_off"
+
+
+@pytest.mark.parametrize("block", ["gap_violation", "collision", "encoder_fault", "button"])
+@pytest.mark.parametrize("external", [True, False])
+def test_blocked_descent_stops_and_warns(sample, block, external):
+    f = Fsm()
+    f.state = "S3"
+    def step(t, **kw):
+        return f.step(sample(t, external_power=external, last_heartbeat_s=None, **kw))
+    step(0)
+    assert step(1).action == "descend"
+    c = step(2, **{block: True})
+    assert c.action == "hold" and c.message and c.warning_sound
+    assert c.power == ("external" if external else "reserve")
+    assert step(12, **{block: True}).action == "hold"
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_descent_waits_for_new_approval_after_obstacle_removal(sample, external):
+    # R-08: 경로가 막히면 멈춰 경고한다. 물건 제거 후 새 승인을 받는다.
+    # R-19: 두 하강 모두 막히면 멈춰 모터로 버티며 경고한다.
+    f = Fsm()
+    f.state = "S3"
+    def step(t, **kw):
+        if external and t < 24:
+            kw.setdefault("last_heartbeat_s", None)
+        return f.step(sample(t, external_power=external, **kw))
+    step(0)
+    assert step(1).action == "descend"
+    assert step(3, gap_violation=True, palm=True).warning_sound
+    assert step(23, palm=True).action == "hold"  # 제거 확인 전
+    assert step(23.5, gap_recovered=True, palm=True).action == "hold"  # 제거 확인과 같은 관측
+    assert step(24, palm=external).action == "hold"  # PC 재연결 순간의 신호는 무시
+    assert step(25, stopped=False, palm=True).action == "hold"
+    assert step(26, palm=True).action == "hold"  # 정지 확인과 같은 관측
+    assert step(27).action == "hold"
+    c = step(28, palm=True)
+    assert (c.action, c.power, c.remaining_s) == (
+        "descend", "external" if external else "reserve", None if external else 6,
+    )
+    if not external:
+        assert step(33.999, at_rest=True).action == "hold"
+        assert step(34, at_rest=True).action == "power_off"
+
+
+@pytest.mark.parametrize("external", [False, True])
+@pytest.mark.parametrize("button", [False, True])
+def test_descent_rejects_palm_with_first_stop_confirmation_or_button_release(sample, external, button):
+    # R-08: 경로가 막히면 멈춰 경고한다. 물건 제거 후 새 승인을 받는다.
+    # R-12: 버튼을 풀고 그 뒤에 새 손바닥 신호가 있어야 다시 움직인다.
+    # R-19: 두 하강 모두 막히면 멈춰 모터로 버티며 경고한다.
+    f = Fsm()
+    f.step(sample(0, checks=SelfCheck(True, True, True)))
+    f.step(sample(1, registered=True))
+
+    def step(t, **kw):
+        if external and t < 7:
+            kw.setdefault("last_heartbeat_s", None)
+        return f.step(sample(t, external_power=external, **kw))
+
+    assert step(3, stopped=False).action == "hold"
+    assert step(4).action == "descend"
+    stopped = step(6, gap_violation=True, stopped=False, button=button)
+    assert stopped.action == "hold" and stopped.warning_sound
+    assert step(7, gap_recovered=True, stopped=button, button=button).action == "hold"
+    assert step(8, stopped=True, button=False, palm=True).action == "hold"
+    assert step(9).action == "hold"
+    c = step(10, palm=True)
+    assert (c.action, c.power, c.remaining_s) == (
+        "descend", "external" if external else "reserve", None if external else 6,
+    )
+    if not external:
+        assert step(15.999, at_rest=True).action == "hold"
+        assert step(16, at_rest=True).action == "power_off"
+
+
+def test_obstacle_stop_survives_switch_from_pc_loss_to_outage(sample):
+    # R-08: 물건 제거 후 새 승인을 받는다.
+    f = Fsm()
+    f.state = "S3"
+    assert f.step(sample(0, last_heartbeat_s=None, gap_violation=True)).warning_sound
+    assert f.step(sample(1, external_power=False)).action == "hold"
+    assert f.step(sample(2, external_power=False, gap_recovered=True)).action == "hold"
+    c = f.step(sample(3, external_power=False, palm=True))
+    assert (c.action, c.remaining_s) == ("descend", 8)
+
+
+def test_outage_during_safe_mode_and_loss_of_both_supplies(arm, sample):
+    arm.step(sample(0, last_heartbeat_s=None))
+    assert arm.step(sample(1, last_heartbeat_s=None)).power == "external"
+    c = arm.step(sample(2, external_power=False))
+    assert (c.action, c.power) == ("hold", "reserve")
+    c = arm.step(sample(3, external_power=False, reserve_power=False))
+    assert (c.action, c.power) == ("unpowered", "none")
+    assert c.message and c.rest_deg is None
+
+
+@pytest.mark.parametrize("item,person,bad", [
+    (0.040, 0.050, False), (0.0399, 0.050, True), (0.040, 0.0499, True),
+])
+def test_distance_boundaries(item, person, bad):
+    c = Clearances(item, person)
+    assert gap_violation(c, c, 0.002) is bad
+
+
+def test_predict_approaching_person():
+    assert gap_violation(Clearances(1, 0.3), Clearances(1, 0.35), 0.1)
+    assert not gap_violation(Clearances(1, 0.3), Clearances(1, 0.25), 0.1)
 
 
 def test_early_detection_keeps_person_gap():
     out = subprocess.run([sys.executable, str(ROOT / "scripts/check_paths.py")], capture_output=True, text=True, check=True).stdout
     assert out.count("헛정지 없음") == 1
     assert "정지 1.0 s에서 선 뒤 최소 R-10: 50.0 mm" in out
+
+
+def test_eight_seconds_then_cut_only_at_rest(sample):
+    f = Fsm()
+    f.state = "S3"
+    f.step(sample(0, external_power=False))
+    assert f.step(sample(1, external_power=False)).remaining_s == 8
+    assert f.step(sample(8.99, external_power=False, at_rest=True)).action == "hold"
+    assert f.step(sample(9, external_power=False, at_rest=True)).action == "power_off"
+
+
+def test_outage_during_button_stop_keeps_holding(sample):
+    f = Fsm()
+    f.state = "S3"
+    for t in (0, 1, 10):
+        c = f.step(sample(t, external_power=False, button=True))
+        assert (c.power, c.action) == ("reserve", "hold")
+    assert f.step(sample(11, external_power=False)).action == "hold"
+    assert f.step(sample(12, external_power=False, palm=True)).remaining_s == 8
+
+
+def test_blocked_at_outage_onset_warns_immediately(sample):
+    f = Fsm()
+    f.state = "S3"
+    c = f.step(sample(0, external_power=False, gap_violation=True))
+    assert c.action == "hold" and c.power == "reserve" and c.warning_sound and c.message
+
+
+def test_still_moving_at_rest_does_not_cut(sample):
+    f = Fsm()
+    f.state = "S3"
+    f.step(sample(0, external_power=False))
+    f.step(sample(1, external_power=False))
+    c = f.step(sample(9, at_rest=True, stopped=False, external_power=False))
+    assert c.action == "hold" and c.power == "reserve"
+    assert f.step(sample(10, at_rest=True, external_power=False)).action == "power_off"
