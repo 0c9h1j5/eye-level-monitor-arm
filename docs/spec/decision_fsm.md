@@ -1,39 +1,35 @@
-# 코드 명세 — decision/fsm.py
+# 코드 명세 — decision/fsm
 
 > 작성 최현준 · 검토 최현준
-> 상태 초안 · 근거 D06-5 전이표 TR-01~63, D06-6 모듈 표, D04 S 시험
-
-일부만 구현돼 있다. 기대기 출발 순서(TR-07, 09~19, 51~58), 숙이기 경고(TR-21), 잠금 전이(TR-61~63)와 S3의 정지 전이가 구현돼 있고, 나머지는 `NotImplementedError`를 낸다. 점검 결과는 [decision_fsm_check.md](decision_fsm_check.md)에 있다.
+> 상태 검토 · 근거 D03·D06-5·D08
 
 ## 함수
 
-| 함수 | 입력 | 출력 | 근거 |
+| 함수·자료형 | 입력 | 출력 | 근거 |
 |---|---|---|---|
-| `Fsm.__init__()` | — | S0 설치·등록 상태 | D06-5 상태 |
-| `Fsm.step(obs)` | `Observation`(시각 s, 사람 상태, 사건, 균형·연결·고장 입력) | `Command`(상태 이름, 행동, 메시지, PC 경고음 요청) | D06-5 전이표·우선순위 |
+| Fsm.step | Observation | Command | D06-5·D08 |
 
 ## 규칙
 
-| 번호 | 코드가 지킬 것 | 테스트 |
-|---|---|---|
-| R1 | 시작 상태는 S0이다. 아직 구현하지 않은 상태에서 `step`을 부르면 `NotImplementedError`를 낸다 | `tests/fsm/test_fsm_recline.py::test_other_states_are_still_empty`, `tests/fsm/test_mount_lock.py::test_s3_without_lock_problem_is_still_unimplemented` |
-| R2 | 조건이 겹치면 버튼 > 연결 끊김 > 잠금 상실(이동 중만) > 엔코더 오차 > 간격 순으로 따른다 | `test_stop_priority_button_first`, `test_stops_win_over_palm_and_retreat` (`tests/fsm/test_fsm_recline.py`), `test_stop_priority_button_and_link_over_lock` (`tests/fsm/test_mount_lock.py`) |
-| R3 | 잠금 상실은 엔코더 오차·간격보다 먼저 S11로 보낸다 (TR-62 우선순위) | 없음 (잠금과 엔코더·간격을 동시에 주는 시험이 없다) |
-| R4 | S1에서 자세 변화가 오면 S2 제안("맞출까요?"), S2에서 10 s 신호가 없으면 S1, 얼굴이 1 s 넘게 안 보이면 S1이다 (TR-07·14·15) | `test_full_sequence_needs_second_palm`, `test_no_second_palm_holds_where_it_retreated`, `test_absent_stops_and_returns_to_waiting` (`tests/fsm/test_fsm_recline.py`) |
-| R5 | 기대기 자리에서의 손바닥은 화면 후퇴(S10)부터 시작하고, 두 번째 손바닥이 있어야 S3 맞춤으로 간다 (TR-51~58) | `test_palm_at_recline_screen_retreats_first`, `test_no_second_palm_holds_where_it_retreated` |
-| R6 | 숙이기 경고(TR-21)는 화면을 유지하고 같은 숙이기에는 한 번만 팝업·경고음을 요청한다. 손바닥과 겹쳐도 경고가 먼저다 | `tests/fsm/test_lean_warning.py::test_pending_palm_and_button_priority`, `test_mujoco_lean_warning` |
-| R7 | 잠금이 확인되지 않으면 이동·후퇴를 시작하지 않고 팝업을 요청한다 (TR-61). 이동 중 잠금이 열리면 S11 정지(잠금)이며, 잠금 확인 + 새 손바닥이 있어야 S1로 돌아온다 (TR-62·63) | `tests/fsm/test_mount_lock.py::test_unconfirmed_lock_blocks_move_on_palm_and_pops_up`, `test_signal_lost_while_retreating_stops`, `test_stop_state_needs_lock_and_new_palm_and_ignores_absence` |
-| R8 | S3에서는 정지 전이(버튼 TR-26·연결 TR-27·엔코더 TR-28·간격 TR-29)만 구현돼 있다 | 잠금 상실로 S3 → S11만 있음: `test_signal_lost_while_fitting_stops`. 나머지는 없음 |
-| R9 | 고개 내밂 알림(TR-08)은 아직 없다. `events.head_forward`를 쓰지 않는다 | 없음 |
+| 번호 | 코드가 지킬 것 | 근거 | 테스트 |
+|---|---|---|---|
+| 1 | S0 자기 점검을 통과한 뒤 등록을 기억한다. 등록 전에는 제안과 후퇴를 막고, 등록한 관측의 손바닥은 첫 맞춤 승인으로 쓰지 않는다(R-16). | D03·D06-5 | test_install.py |
+| 2 | S1·S2에서 숙임이 승인을 앞선다(R-13). | D06-5·D08 | test_lean_warning.py |
+| 3 | 기대기 후퇴는 2초, 재승인 전 대기한다. 맞춤·기대기·후퇴 모든 이동의 승인 때, 실행 직전과 진행 중에 예비 용량이 부족하면 이동을 취소하고 정지·경고한다. 진행 중 사용자 부재가 겹쳐도 용량 부족을 경고한다(R-23). | D03·D06-5 | test_fsm_recline.py |
+| 4 | PC 단절 시 S6로 정지하고 정지 확인 뒤 외장 전원으로 하강한다. 재연결 후 새 승인을 요구한다(R-18·R-12 제안). | D06-5·D08 | test_hold.py |
+| 5 | 정전 시 보조전원으로 정지한 뒤 쉬는 자세로 복귀한다. (가) 정지 대기: 정전 관측부터 1초(설정 `safety.stop_within_s`) 안에 정지가 확인되지 않으면 "정지 기한 초과"를 경고하며 계속 기다린다. 기한 도달은 미정지 관측에서 기한 이상, 첫 정지 관측에서 기한 초과로 판정하고 둘 다 마이크로초로 반올림해 비교한다. 첫 정지가 기한을 넘겼으면 그 관측에서도 "정지 기한 초과"를 경고하고 지연으로 남겨 차단 때 "복귀 확인 지연"을 경고한다. 막힘이 풀린 뒤의 정지 대기도 마지막 막힘 관측부터 1초로 다시 잰다. (나) 도착 기한 30초(설정 `power.descent_s`)는 하강 시작부터 세고, 막힘·버튼·엔코더·충돌 입력이 있는 관측 구간과 그 뒤 제거 확인·새 승인을 기다리는 구간만 뺀다. 도착 뒤 확인을 기다리는 구간과 기한 경과 뒤 구간은 센다. 시간은 마이크로초 단위로 반올림해 비교하며 기한 정각은 기한 안이다. (다) 차단: 도착(`at_rest`)·정지·받침 무전원 지지(`rest_supported`)·단락 제동 전환(`brake_shorted`)이 한 관측에서 모두 참이면 남은 기한을 기다리지 않고 `power_off`(모의 명령)를 낸다. 마지막 확인이 기한을 넘기거나 최초 정지가 늦었으면 "복귀 확인 지연"을 경고한다(기록 함수는 미구현). (라) 확인 대기: 도착했지만 하나라도 미확인이면 버티고, 기한이 지나면 빠진 항목을 메시지로 알린다. (마) 상충 신호: 단락 전환·받침 지지 보고는 정전 첫 관측부터 정지 대기·막힘·재승인 대기 중을 포함한 모든 관측에서 이력으로 남긴다. 둘 중 하나가 한 번이라도 참으로 보고된 뒤 도착하지 않은 관측에서는, 또는 도착하지 않았는데 둘 중 하나가 참이면 하강을 다시 시작하지 않고 "복귀 신호 불일치"를 경고하며 버틴다. 이 상태는 자동으로 풀지 않는다(단락 해제·구동 가능 확인 입력이 없다). 단락·지지 보고 없이 도착 신호만 사라지면 남은 기한으로 하강을 이어 간다(R-19). 복귀 속도 명령은 미구현이다. | D06-5·D08 | test_hold.py |
+| 6 | 경로가 막히면 모터 유지와 경고를 요청한다. 두 전원 모두 없으면 유지 명령을 내지 않는다(R-08·10·19). | D06-5·D08 | test_hold.py |
+| 7 | 버튼은 이동보다 우선하고 풀린 관측 다음부터의 새 승인이 필요하다(R-11·12). 막힌 계획(`blocked`)으로 S7에 들어가면 제거 확인 다음 관측의 새 손바닥과 정지 확인이 있어야 돌아간다(R-08). | D06-5·D08 | test_fsm_recline.py·test_hold.py |
+| 8 | 기동 전에 연결이 없거나 정지하면 자기 점검을 건너뛰지 않는다. | D06-5·R-16 | test_install.py |
+| 9 | S3의 이동 계획은 정상 관절 범위 안에서만 실행한다. | D06-3 | test_fsm_recline.py |
+| 10 | 정전 첫 관측에서 길이 막혀도 유지와 경고를 함께 요청한다. | D08 | test_hold.py |
+| 11 | 두 하강에서 길이 막히거나 정지 버튼을 누르면 정지 확인, 제거 확인, 연결 복구, 버튼 해제 중 해당하는 조건이 모두 확인된 관측 이후의 새 손바닥 승인까지 유지한다. 전원 전환에도 제거·승인 조건을 보존하고 중단 시간은 정전 하강 시간에서 뺀다(R-08·R-12·R-19). | D03·D06-5 | test_hold.py |
+| 12 | 눈만 내밀면 화면을 유지하고 알린다(R-06). | D03·D04 T-06 | 없음 (미구현) |
 
 ## 설정값
 
-- 코드 상수: `PROPOSE_S` 10.0 s(R-05 제안 대기), `BRAKE_LEAD_S` 0.1 s, `RETREAT_S` 2.0 s. `config/arm.toml`에는 아직 없다.
-- 문구 문자열(잠금 팝업 등)은 코드에 있다.
+[arm.toml](../../config/arm.toml)의 motion·power·rest·safety 값을 쓴다.
 
 ## 하지 않는 것
 
-- 시간 판정(자세 변화 3 s·얼굴 1 s·연결 0.4 s)은 하지 않는다. `perception/posture.py`와 `safety/safety.py`가 만든 값을 `Observation`으로 받는다.
-- 팝업을 직접 띄우지 않는다. `Command.message` 값만 돌려준다.
-- 이동 명령을 직접 만들지 않는다. 행동 이름(`plan`·`retreat`·`hold`)만 돌려준다. 다만 브레이크 풀기 값(`RELEASE`)은 `Command.brake_release`에 직접 넣는다. 설계(D06-5·D06-6)에서는 이 값이 `safety.brake_command`의 일이며, 어긋난 지점은 [structure.md](../structure.md) 마지막 절에 적었다.
-- 미구현: S0 전체 전이, S3의 진행·도착·시간 초과, S4·S6~S9에서 나가는 전이, TR-08.
+물리 궤적 생성·통신. 사용자 PC가 끊겨 있으면 새 손바닥을 받을 수 없으므로 차단된 하강은 정지를 유지한다.

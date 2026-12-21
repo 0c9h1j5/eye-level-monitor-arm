@@ -21,14 +21,12 @@
 | 스크립트 | 하는 일 |
 |---|---|
 | `check_scene.py` | 장면이 열리는지와 사람 몸 범위를 확인해 출력한다 |
-| `check_reach.py` | 닿는 범위와 간격 조건을 계산해 출력한다 (`plot_reach.py`가 이 계산을 쓴다) |
+| `check_reach.py` | 닿는 범위와 간격 조건을 계산해 출력한다 (`plot_reach.py`가 이 계산을 쓴다, 회귀 모델) |
+| `check_reach_final.py` | 최종 외형 모델 v14의 앉기·기대기·서기 도달을 옆면 사슬로 추정해 출력한다 |
 | `check_paths.py` | 이동 경로의 간격과 일찍 감지를 계산해 출력한다 |
 | `check_torque.py` | 구동 토크와 70% 규칙을 계산해 출력한다 |
 | `check_torque_paths.py` | 전환 경로 전체의 토크를 계산해 출력한다 |
 | `check_gas_spring.py` | J2·J3 가스 스프링 보상을 계산해 출력한다 |
-| `check_brake.py` | 전원이 꺼졌을 때 브레이크 후보를 비교해 출력한다 |
-| `check_hold.py` | 전원 없이 스프링이 받치는지 계산해 출력한다 |
-| `check_install.py` | 설치 순서의 무게·균형 계산을 출력한다 |
 | `check_clamp.py` | 클램프 당김력과 넘어짐 여유를 계산해 출력한다 |
 | `check_j2_soft_limit.py` | J2 소프트 한계와 이동 경로의 틈을 계산해 출력한다 |
 | `check_fk_dh.py` | DH 표 정기구학과 모델이 같은지 출력한다 |
